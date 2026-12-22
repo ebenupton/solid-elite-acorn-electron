@@ -21035,18 +21035,35 @@ ENDMACRO
  ROR A                  \ rest of its bits zeroed, so Y now contains the sign of
  TAY                    \ the original argument
 
- LDA #20                \ Set Q = 20
- STA Q
+                        \ Port: the original set Q = 20 and called DVID4 for
+                        \ P = |A| * 2 / 20. With i = |A| DIV 2 (0 to 63),
+                        \ |A| DIV 10 = i DIV 5 = (3 * i + i DIV 4) DIV 16,
+                        \ which is exact for every i below 64 (the BBC Master
+                        \ port's G6, which looks it up; here it is worked
+                        \ out, for want of a table's room). P is the result,
+                        \ as before, and C is clear, as DVID4 leaves it; Q
+                        \ and R are not set (nothing reads DVID4's)
 
- TXA                    \ Copy X into A, so A now contains the argument A * 2
+ TXA                    \ Set A = P = i = |A| DIV 2
+ LSR A
+ LSR A
+ STA P
 
- JSR DVID4              \ Calculate the following:
-                        \
-                        \   P = A / Q
-                        \     = |argument A| * 2 / 20
-                        \     = |argument A| / 10
+ LSR A                  \ Set A = i DIV 4 + 3 * i (at most 204)
+ LSR A
+ CLC
+ ADC P
+ ADC P
+ ADC P
 
- LDX P                  \ Set X to the result
+ LSR A                  \ Set X = P = A DIV 16, the result
+ LSR A
+ LSR A
+ LSR A
+ STA P
+ TAX
+
+ CLC                    \ Clear the C flag, as DVID4 leaves it
 
  TYA                    \ If the sign of the original argument A is negative,
  BMI LL163              \ jump to LL163 to flip the sign of the result
