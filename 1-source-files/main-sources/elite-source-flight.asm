@@ -5904,7 +5904,8 @@ ENDIF
 
 .pxsz
 
- TXA
+ TXA                    \ (Port: with bit 7, a record that R_STARPLOT clips:
+ ORA #%10000000         \ a particle of the other views can be anywhere)
  STA MB_SS,Y
  RTS
 
@@ -6461,6 +6462,9 @@ ENDIF
  CMP stl_c3+1
  BEQ P%+5
  JSR stl_patb
+
+ LDY #0                 \ Port: no record of this pass needs clipping yet
+ STY stc2+1             \ (stc2, KILL1)
 
  LDY NOSTM              \ Set Y to the current number of stardust particles, so
                         \ we can use it as a counter through all the stardust
@@ -7065,7 +7069,12 @@ ENDIF
 
 .stc2
 
- STA MB_SS,Y
+ ORA #0                 \ (patched: %10000000 once this pass has made a new
+ STA MB_SS,Y            \ particle outside the window's sides, KILL1: bit 7
+                        \ has R_STARPLOT clip the record; a particle that has
+                        \ moved is inside the window, x 9 to 247, y 1 to 191,
+                        \ and its record needs no clipping: the BBC Master
+                        \ port's S6)
 
 .stc4
 
@@ -7102,6 +7111,15 @@ ENDIF
 
  ORA #144               \ Make sure A is at least 144, for z_hi, so the new
                         \ particle starts in the far distance
+
+ TAX                    \ Port: a new particle's |x_hi| can be 120 or more,
+ LDA sd_w+1             \ outside the window's sides: its record, and for
+ AND #%01111111         \ simplicity the rest of this pass's, have bit 7 set,
+ CMP #120               \ so that R_STARPLOT clips them (stc2)
+ BCC P%+7
+ LDA #%10000000
+ STA stc2+1
+ TXA
 
  JMP STC1               \ Jump up to STC1 to store and record this new
                         \ particle

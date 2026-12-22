@@ -37,7 +37,9 @@
 \   R_PXL/R_PXH/R_PYL/R_PYH  16-entry vertex arrays (signed 16-bit, y down)
 \   R_X0,R_Y0,R_X1,R_Y1      line end points, signed 16-bit words (lo, hi)
 \   R_SN               star count (0..24)
-\   R_SX,R_SY,R_SS     24-entry star arrays: x, y (8-bit), size 1..3 (0: none)
+\   R_SX,R_SY,R_SS     24-entry star arrays: x, y (8-bit), size 1..3 (0: none),
+\                      with bit 7 of the size set unless the star is inside
+\                      the clip window (R_STARPLOT does not test the others)
 \   R_SCOL             star colour byte (R_INIT sets &FF = logical colour 3)
 \   R_NDT, R_NDB       new disc rows for R_DISCROWS (NDT > NDB: no disc)
 \   R_NDISCL/R_NDISCR  new disc spans (rows NDT..NDB only) [192 each]
@@ -918,6 +920,22 @@ ASSERT LO(SCREEN%) = 0 AND LO(BUF0) = 0
 \ ============================================================================
 
 {
+.sclip
+  AND #&7F                \ a record to clip (bit 7 of its size)
+  STA RZ_TA
+  LDY R_SY,X
+  LDA R_SX,X
+  TAX                     \ fast path: x .. x+1 inside the window, in one byte,
+  CPX r_cl                \ the row(s) inside
+  BCC slow
+  CPX r_cr
+  BCS slow
+  CPY r_ct                \ (two pixels split across bytes, x AND 7 = 7 with
+  BCC slow                \ size >= 2: caught by the mask being 0 at .two2)
+.cb1
+  CPY #0                  \ (CB + 1)
+  BCS slow
+  JMP sin
 .sdone
   LDX R_PRBUF
   LDA r_k
@@ -959,19 +977,12 @@ ASSERT LO(SCREEN%) = 0 AND LO(BUF0) = 0
   BEQ snext
 .some
   STX RZ_TA+1
-  STA RZ_TA
-  LDY R_SY,X
-  LDA R_SX,X
-  TAX                     \ fast path: x .. x+1 inside the window, in one byte,
-  CPX r_cl                \ the row(s) inside
-  BCC slow
-  CPX r_cr
-  BCS slow
-  CPY r_ct                \ (two pixels split across bytes, x AND 7 = 7 with
-  BCC slow                \ size >= 2: caught by the mask being 0 at .two2)
-.cb1
-  CPY #0                  \ (CB + 1)
-  BCS slow
+  BMI sclip               \ (bit 7: a record to clip)
+  STA RZ_TA               \ Port (the BBC Master port's S6): a record without
+  LDY R_SY,X              \ bit 7 is inside the window (x .. x+1 within CL ..
+  LDA R_SX,X              \ CR, y within CT .. CB, as the game's stardust is in
+  TAX                     \ the front view: x 9..247, y 1..191), and is not
+.sin                      \ tested against it (but a size 3 star's second row)
   LDA RZ_TA
   LSR A                   \ size 1..3: C = 0 for 2; else A = 0 for 1, 1 for 3
   BCC two2                \ (size 2)
