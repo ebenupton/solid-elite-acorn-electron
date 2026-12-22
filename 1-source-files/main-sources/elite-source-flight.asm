@@ -14572,6 +14572,7 @@ ENDMACRO
 \       Type: Subroutine
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate (P R) = 256 * DELTA / z_hi
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
@@ -14621,6 +14622,7 @@ ENDMACRO
 \       Type: Subroutine
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate (P R) = 256 * DELTA / A
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
@@ -14663,6 +14665,7 @@ ENDMACRO
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate (P R) = 256 * A / Q
 \  Deep dive: Shift-and-subtract division
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
@@ -27261,7 +27264,8 @@ ENDIF
  JMP hyp                \ subroutine using a tail call
 
  CMP #&32               \ If "D" was pressed, jump to T95 to print the distance
- BEQ T95                \ to a system (if we are in one of the chart screens)
+ BNE P%+5               \ to a system (if we are in one of the chart screens)
+ JMP T95                \ (Port: a JMP, as T95 is in the cold 6 pass, below)
 
  STA T1                 \ Store A (the key that's been pressed) in T1
 
@@ -27346,6 +27350,22 @@ ENDIF
 
  RTS                    \ Return from the subroutine
 
+\ ******************************************************************************
+\
+\       Name: T95
+\       Type: Subroutine
+\   Category: Keyboard
+\    Summary: Port: TT102's "D" key: print the distance to the selected system
+\       Area: cold 6
+\
+\ ------------------------------------------------------------------------------
+\
+\ Port: the part of TT102 that runs only for the "D" key in a chart view, in
+\ the cold 6 pass with the chart code it calls, leaving its room in main RAM
+\ to code that runs more often.
+\
+\ ******************************************************************************
+
 .T95
 
                         \ If we get here, "D" was pressed, so we need to show
@@ -27354,7 +27374,7 @@ ENDIF
 
  LDA QQ11               \ If the current view is a chart (QQ11 = 64 or 128),
  AND #%11000000         \ keep going, otherwise return from the subroutine (as
- BEQ t95                \ t95 contains an RTS)
+ BEQ t95c               \ t95c contains an RTS)
 
  JSR hm                 \ Call hm to move the crosshairs to the target system
                         \ in (QQ9, QQ10), returning with A = 0
@@ -27372,6 +27392,10 @@ ENDIF
 
  JMP TT146              \ Print the distance to the selected system and return
                         \ from the subroutine using a tail call
+
+.t95c
+
+ RTS                    \ Return from the subroutine (Port: T95's own RTS)
 
 \ ******************************************************************************
 \
@@ -27424,6 +27448,7 @@ ENDIF
 \   Category: Maths (Geometry)
 \    Summary: Compare x_hi, y_hi and z_hi with 224
 \  Deep dive: A sense of scale
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
@@ -27452,6 +27477,7 @@ ENDIF
 \       Type: Subroutine
 \   Category: Maths (Geometry)
 \    Summary: Compare x_hi, y_hi and z_hi with A
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
@@ -30695,6 +30721,7 @@ ENDMACRO
 \       Type: Subroutine
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate -(nosev_1 * roofv_1 + nosev_2 * roofv_2) / nosev_3
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
@@ -30770,6 +30797,7 @@ ENDMACRO
 \       Type: Subroutine
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate (P+1 A) = (A P) / Q
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
@@ -32036,6 +32064,7 @@ ENDIF
 \       Type: Subroutine
 \   Category: Drawing ships
 \    Summary: Port: LL9's part 6 on, for the renderer's frame
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
