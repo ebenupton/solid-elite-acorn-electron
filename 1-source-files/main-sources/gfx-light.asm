@@ -341,11 +341,15 @@ IF LIGHT_SUN
  JMP lv_ll              \ (the only caller, L_SUN, needs LLT updated)
 
 \ lv_mul: (X A) = v * a / 256 (16-bit signed; v = LV component X, or K2 if
-\ X = &FF; A = a, sign-magnitude), truncated towards zero
+\ X = &FF; A = a, sign-magnitude), truncated towards zero. The magnitude is
+\ m |v| / 256 = m vh + (m vl) / 256 (m = |a|, |v| = (vh vl)), rounded down,
+\ which is exact: two products by quarter squares (lv_qs), as the BBC Master
+\ port does
 
 .lv_mul
  STA lv_s               \ sign of the product in bit 7, then of v
  AND #&7F
+ BEQ lvm0               \ m = 0: the product is 0, (X A) = 0
  STA lv_m
  CPX #&FF
  BNE lvm1
@@ -358,51 +362,35 @@ IF LIGHT_SUN
 .lvm2
  STA lv_u
  STY lv_u+1
- LDX #0                 \ (NMOS: X = 0 for STZ)
- STX lv_u+2
  TYA
  EOR lv_s
  STA lv_s
  TYA
  BPL lvm3
  SEC                    \ |v|
- TXA                    \ (X = 0)
+ LDA #0
  SBC lv_u
  STA lv_u
- TXA
+ LDA #0
  SBC lv_u+1
  STA lv_u+1
 .lvm3
- STX lv_a
- STX lv_a+1
- STX lv_a+2
-.lvm4
- LSR lv_m               \ (NMOS: its Z for lv_m = 0 when the bit is clear,
- BCC lvm5               \ making up for LDX #0 above)
- CLC
- LDA lv_a
- ADC lv_u
+ LDA lv_u               \ (m vl) / 256
+ JSR lv_qs
  STA lv_a
- LDA lv_a+1
- ADC lv_u+1
- STA lv_a+1
- LDA lv_a+2
- ADC lv_u+2
- STA lv_a+2
- LDA lv_m
-.lvm5
- BEQ lvm6
- ASL lv_u
- ROL lv_u+1
- ROL lv_u+2
- BCC lvm4               \ (NMOS: |v| << 6 at most: C = 0)
-.lvm6
- LDA lv_a+1             \ (X A) = acc / 256, signed
- LDX lv_a+2
- BIT lv_s
+ LDA lv_u+1             \ m vh
+ JSR lv_qs
+ TAX
+ LDA lv_p               \ (X A) = m vh + (m vl) / 256
+ CLC
+ ADC lv_a
+ BCC P%+3
+ INX
+ BIT lv_s               \ signed
  BPL lvm7
  EOR #&FF
- ADC #1                 \ (C = 0: the accumulator's last ADC, or BCC lvm5)
+ CLC
+ ADC #1
  PHA
  TXA
  EOR #&FF
@@ -411,7 +399,44 @@ IF LIGHT_SUN
  PLA
 .lvm7
  RTS
+.lvm0
+ TAX                    \ (X A) = 0
+ RTS
 
+\ lv_qs: (A lv_p) = lv_m * A (lv_m 1..127, A 0..255), by quarter squares:
+\ QS(A + m) - QS(|A - m|)
+
+.lv_qs
+ TAY
+ CLC
+ ADC lv_m
+ TAX                    \ X = A + m (C: 256 or more)
+ BCS lvq2
+ TYA
+ SEC
+ SBC lv_m
+ BCS lvq1
+ EOR #&FF               \ (C clear)
+ ADC #1
+.lvq1
+ TAY                    \ Y = |A - m|
+ LDA QSL,X              \ bankcheck: ok
+ SEC
+ SBC QSL,Y              \ bankcheck: ok
+ STA lv_p
+ LDA QSH,X              \ bankcheck: ok
+ SBC QSH,Y              \ bankcheck: ok
+ RTS
+.lvq2
+ TYA                    \ A + m >= 256, so A > m (m < 128): Y = A - m
+ SBC lv_m               \ (C set)
+ TAY
+ LDA QSL+256,X          \ bankcheck: ok
+ SBC QSL,Y              \ bankcheck: ok (C set: no borrow above)
+ STA lv_p
+ LDA QSH+256,X          \ bankcheck: ok
+ SBC QSH,Y              \ bankcheck: ok
+ RTS
 
 \ L_SUN's variables (renderer state, not game state; LLT, its result, which
 \ L_REC reads, is in the glue area: gfx-gvars.asm)
@@ -425,8 +450,9 @@ IF LIGHT_SUN
 .lv_sg   SKIP 3         \ and their signs (bit 7)
 .lv_l    SKIP 1         \ the length, in units of the top byte
 .lv_m    SKIP 1         \ lv_mul: multiplier magnitude (and the search's bit)
-.lv_u    SKIP 3         \ lv_mul: |v|, shifted
-.lv_a    SKIP 3         \ lv_mul: accumulator
+.lv_u    SKIP 2         \ lv_mul: |v|
+.lv_a    SKIP 2         \ lv_mul: (m vl) / 256 (and the search's quotient)
+.lv_p    SKIP 1         \ lv_qs: the product's low byte
 .lv_k2   SKIP 2         \ MV40's K2
 ENDIF
 
