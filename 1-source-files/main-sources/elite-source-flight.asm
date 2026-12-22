@@ -4107,8 +4107,10 @@ ENDIF
                         \ different place each time, so the beams still flicker
                         \ around the screen
 
- JSR LASLI2             \ Redraw the existing laser lines, which has the effect
-                        \ of removing them from the screen
+                        \ Port: the original called LASLI2 here to remove the
+                        \ laser lines from the screen; the frame draws the
+                        \ beams for one frame from GLASV, so there is nothing
+                        \ to remove (LASLI2, and A is set next)
 
  LDA #0                 \ Set LAS2 to 0 so if this is a pulse laser, it will
  STA LAS2               \ skip over the above until the next pulse (this has no
@@ -15059,7 +15061,7 @@ ENDMACRO
 \       Type: Subroutine
 \   Category: Maths (Geometry)
 \    Summary: Calculate A = arctan(P / Q)
-\       Area: cold 6
+\       Area: none
 \  Deep dive: The sine, cosine and arctan tables
 \
 \ ------------------------------------------------------------------------------
@@ -15077,6 +15079,10 @@ ENDMACRO
 \ The result in A is an integer representing the angle in radians. The routine
 \ returns values in the range 0 to 128, which covers 0 to 180 degrees (or 0 to
 \ PI radians).
+\
+\ Port: no longer run (its only caller, PLS4, is "Area: none": the planet's
+\ meridians and craters are the circle engine's), so it is "Area: none" too
+\ (the BBC Master port's M1); its table, ACT, stays in the resident block.
 \
 \ ******************************************************************************
 
@@ -15211,8 +15217,6 @@ ENDMACRO
 \                       centre point, draining energy or heating up. This has
 \                       the effect of removing the lines from the screen
 \
-\   LASLI-1             Contains an RTS
-\
 \ ******************************************************************************
 
 .LASLI
@@ -15246,63 +15250,20 @@ ENDMACRO
  BNE LASLI2             \ in this iteration's frame (from LASX and LASY)
  LDA #&FF
  STA GLASV
- RTS
 
 .LASLI2
 
- JSR RECM               \ Port: in record mode there are no beams on the screen
- BEQ LASLI-1            \ to remove
+                        \ Port: the original drew the laser lines here (and
+                        \ again from the main loop, to remove them). In
+                        \ record mode there are no lines on the screen, and
+                        \ outside it (QQ11 or GFORCE non-zero) LASLI2 drew
+                        \ nothing either: QQ11 non-zero returned at once, and
+                        \ GFORCE is non-zero only inside HFS1, which fires no
+                        \ laser. So the lines' drawing (las) is gone, and the
+                        \ main loop no longer calls LASLI2 (the BBC Master
+                        \ port's M2)
 
- LDA QQ11               \ If this is not a space view (i.e. QQ11 is non-zero)
- BNE LASLI-1            \ then jump to MA9 to return from the main flight loop
-                        \ (as LASLI-1 is an RTS)
-
- LDA #32                \ Set A = 32 and Y = 224 for the first set of laser
- LDY #224               \ lines (the wider pair of lines)
-
- JSR las                \ Call las below to draw the first set of laser lines
-
- LDA #48                \ Fall through into las with A = 48 and Y = 208 to draw
- LDY #208               \ a second set of lines (the narrower pair)
-
-                        \ The following routine draws two laser lines, one from
-                        \ the centre point down to point A on the bottom row,
-                        \ and the other from the centre point down to point Y
-                        \ on the bottom row. We therefore get lines from the
-                        \ centre point to points 32, 48, 208 and 224 along the
-                        \ bottom row, giving us the triangular laser effect
-                        \ we're after
-
-.las
-
- STA X2                 \ Set X2 = A
-
- LDA LASX               \ Set (X1, Y1) to the random centre point we set above
- STA X1
- LDA LASY
- STA Y1
-
- LDA #2*Y-1             \ Set Y2 = 2 * #Y - 1. The constant #Y is 96, the
- STA Y2                 \ y-coordinate of the mid-point of the space view, so
-                        \ this sets Y2 to 191, the y-coordinate of the bottom
-                        \ pixel row of the space view
-
- JSR LOIN               \ Draw a line from (X1, Y1) to (X2, Y2), so that's from
-                        \ the centre point to (A, 191)
-
- LDA LASX               \ Set (X1, Y1) to the random centre point we set above
- STA X1
- LDA LASY
- STA Y1
-
- STY X2                 \ Set X2 = Y
-
- LDA #2*Y-1             \ Set Y2 = 2 * #Y - 1, the y-coordinate of the bottom
- STA Y2                 \ pixel row of the space view (as before)
-
- JMP LOIN               \ Draw a line from (X1, Y1) to (X2, Y2), so that's from
-                        \ the centre point to (Y, 191), and return from
-                        \ the subroutine using a tail call
+ RTS                    \ Return from the subroutine
 
 \ ******************************************************************************
 \
