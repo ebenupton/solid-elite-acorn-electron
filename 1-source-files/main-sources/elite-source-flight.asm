@@ -6447,8 +6447,6 @@ ENDIF
  STA sd_sg+2
  LDA ALP2
  STA sd_sg
- LDA BET2+1
- STA stl_e3+1
  LDA BETA
  EOR #%10000000
  STA sd_b1
@@ -6814,12 +6812,41 @@ ENDIF
 
 .stl_e3
 
- EOR #0                 \ (patched: BET2+1) Give A the flipped sign of beta
+                        \ Port: the original gave A the flipped sign of beta
+                        \ here (BET2+1), for MULTS-2, but only the product's
+                        \ magnitude is used, so it is not done
 
- AND #%01111111         \ Set A = |A| * BET1 / 256, the magnitude of the
- BEQ stl_j3             \ original's Q = -beta * y_hi / 256 (0 if |A| = 0),
- TAX                    \ as MULTS-2 does, from the quarter squares: only the
-                        \ product's high byte is needed
+ AND #%01111111         \ Set A = |y_hi|
+
+.stl_th
+
+ CMP #0                 \ (patched: 256 / BET1 rounded up, at most 128) If
+ BCS stl_e4             \ |y_hi| * BET1 >= 256, jump to stl_e4 for the multiply
+
+                        \ Port: |y_hi| * BET1 < 256 (the BBC Master port's
+                        \ S2), so the original's Q = -beta * y_hi / 256 is 0,
+                        \ its square is 0, and result 7's ADD of 0 leaves x
+                        \ as it is, but for x = -0, which it makes +0 (MU8's
+                        \ subtraction the other way round)
+
+ LDA sd_w               \ Store x_lo, and if it is non-zero go on to result 8
+ STA SXL,Y
+ BNE stl_px
+
+ LDA sd_w+1             \ If x is -0, make it +0
+ CMP #%10000000
+ BNE stl_px
+ LDA #0
+ STA sd_w+1
+ BEQ stl_px             \ (always)
+
+.stl_e4
+
+ TAX                    \ Set A = |A| * BET1 / 256, the magnitude of the
+                        \ original's Q = -beta * y_hi / 256, as MULTS-2 does,
+                        \ from the quarter squares: only the product's high
+                        \ byte is needed (|A| is not 0 here)
+
 .stl_c3
 
  CPX #0                 \ (patched: BET1) If |A| < BET1, jump to stl_s3
@@ -7194,11 +7221,27 @@ ENDIF
  STX stl_r1
  RTS
 
+.stl_tht
+
+                        \ Port: 256 / BET1 rounded up, at most 128 (|y_hi| is
+                        \ at most 127), for BET1 = 0 (not used: stl_k3) to 8,
+                        \ the most the main loop gives it
+
+ EQUB 0, 128, 128, 86, 64, 52, 43, 37, 32
+
 .stl_patb
 
                         \ Port: and the pitch magnitude b = BET1 into the
                         \ pitch multiply, in the same way (which is not used
                         \ when b = 0: stl_k3)
+
+ TAX                    \ Port: the pitch step's threshold (stl_th), or 0 for
+ LDA #0                 \ a BET1 above 8, so that the multiply is always done
+ CPX #9
+ BCS P%+5
+ LDA stl_tht,X
+ STA stl_th+1
+ TXA
 
  STA stl_c3+1
  STA stl_f3+1
