@@ -2755,6 +2755,22 @@ ENDIF
 
  STA TYPE               \ Store the ship type in TYPE
 
+ CPX #7                 \ Port: slots 0 to 6 are in K%'s first page, at K% +
+ BCS mal1u              \ NI% * X (UNIV's entries): set INF from malct and go
+ LDY malct,X            \ straight to the unrolled copy, with Y the block's
+ STY INF                \ offset (the BBC Master port's G13)
+ LDA #HI(K%)
+ STA INF+1
+ BNE mal2g              \ (always: K% is not in zero page)
+
+.malct
+
+ FOR I%, 0, 6
+  EQUB NI% * I%
+ NEXT
+
+.mal1u
+
  TXA                    \ Fetch the address of the ship data block for the
  ASL A                  \ ship in slot X and store it in INF, as GINF does
  TAY                    \ (Port: GINF in line). The data block is in the K%
@@ -2807,6 +2823,8 @@ ENDIF
                         \ the low byte of its address)
 
  LDY INF                \ Set Y to the block's offset in K%'s first page
+
+.mal2g
 
  FOR I%, NI%-1, 0, -1   \ Copy the NI% bytes of the block from K% + Y to INWK,
   LDA K%+I%,Y           \ from the last byte to the first, as the loop does
