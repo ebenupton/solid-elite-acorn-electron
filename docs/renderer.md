@@ -276,7 +276,7 @@ What differs from the Master port's frame layer:
 | every bank, `COMMON%` | the common block (`elite-common.asm`): the calls between the banks (`C_POLY`, `C_T5`, `C_T7`, `C_HOME`, `GCALL`), the same bytes in every bank |
 | main `&7E60-&7EFF` | the mailbox (the rasteriser's inputs; the stars, which the game's hooks write; `f_wq`'s query and answer) |
 | main `&7FA0-&7FAF` | the shared variables, `GVARS` (`elite-map.asm`), after the missile's blueprint |
-| zero page `&06-&0F`, `&20-&21` | the rasteriser's inputs and `DP_BEGIN`'s colour B pair, in transit: `F_FRAME` keeps the game's bytes at `&06-&27` (where game code it runs also writes) in bank 6 (`f_zsv`) and puts them back |
+| zero page `&06-&0F`, `&20-&21` | the rasteriser's inputs and `DP_BEGIN`'s colour B pair, in transit: `F_FRAME` keeps the game's `INF` (`&20-&21`) in bank 6 (`f_zsv`) and puts it back; the rest of `&06-&27` (where game code it runs also writes) are the game's temporaries, dead at the iteration's end, and are left as the frame leaves them |
 | bank 6 `&8000` on | the flight code's cold 6 pass (`C6SZ` bytes), then the code: the frame layer, its calls out of the bank; then the faces' and the lighting's tables (`gfx-faces.asm`, `gfx-light6.asm`), the font |
 | `FAR%` | the far block (for the cold 6 pass) and the common block |
 | then | the state, page aligned: the text map `F_TM` (24 x 32), its row counts `F_TMR` (whole in a page), the ship records `F_RP` (29 bytes a ship, a field to an array of `MAXSH` = `NOSH`), `f_zsv`, the faces' levels `F_SR`, the docking slot `F_SLV`, `F_PFHOLD`'s; then `F_INIT`, the lens flare's call, the screens drawn directly (`gfx-frame_cold.asm`) and the hangar |
@@ -349,7 +349,7 @@ The shared variables (`GVARS`, `elite-map.asm`):
 
 ### A frame
 
-`F_FRAME`: keep the zero page (`f_zsv`); on the first frame since direct
+`F_FRAME`: keep `INF` (`f_zsv`); on the first frame since direct
 mode, or after a disc command has used buffer 0, `f_enter2` (buffer 0
 cleared if it was used, `f_b0new`; buffer 1's border copied to buffer 0; on
 entering space mode buffer 1's state forgotten, as `TTX66` has just
@@ -375,7 +375,7 @@ particles through `H_DOT` and `F_PDOT`); our beams; the lens flare; the text
 something was drawn over); the sights (when wanted and not shown, or drawn
 over); the stars, only into black screen bytes (`T_STARPLOT`; with a
 docking slot filled this frame, `f_slot` leaves out the stars in it). Then
-the game's zero page back (`f_gback`, `f_zsv`), and the flip queued.
+the game's zero page back (`f_gback`, `INF` from `f_zsv`), and the flip queued.
 
 The text map (`F_TM`, `F_TMR`, `F_TCH`, and the notes of direct text `f_dlog`
 ...) is the Master port's, with its `EOR` undo (`f_eor`, so the hyperspace
@@ -786,7 +786,7 @@ back and calls `LL42F` (`S% + 16`), which runs part 6 on with `GPRJ` set, so
 that `H_EE31` returns at once; part 6 on changes nothing the game reads but
 `XX3`, and the frame keeps and puts back the game's zero page it changes
 (`f_gkeep`, `f_gback`; `RAND`, `Q`, `TGT`, `INWK` 0-8 and 31, `XX19`, with
-`&06-&27` in `f_zsv`). `XX3` is page 1, under the stack: the
+`INF` in `f_zsv`: the rest of `&06-&27` is the game's temporaries). `XX3` is page 1, under the stack: the
 frame keeps the zero page in bank 6, not on the stack.
 
 **Explosion clouds.** A cloud's record is the exploding ship's line heap,

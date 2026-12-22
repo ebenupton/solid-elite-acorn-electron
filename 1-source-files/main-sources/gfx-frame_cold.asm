@@ -19,28 +19,6 @@
 \
 \ ******************************************************************************
 
-\ f_zkeep: F_FRAME's keep of the zero page (&06-&1F into f_zsv; it keeps
-\ &20-&27 itself), unrolled: jumped to from its start, and back (here for
-\ the room)
-
-.f_zkeep
- FOR z, &06, &1F
-  LDA z
-  STA f_zsv - &06 + z
- NEXT
- JMP ff_zk
-
-\ f_zback: F_FRAME's restore of the zero page it kept (&06-&27, f_zsv),
-\ unrolled: jumped to from its end, and back (here for the room)
-
-.f_zback
- FOR z, &06, &27
-  LDA f_zsv - &06 + z
-  STA z
- NEXT
- LDX #&FF               \ (as F_FRAME's loop left X)
- JMP ff_zb
-
 \ F_CHAR: TT26's (CHPR's) character A at (XC-1, YC): in record or space mode
 \ into the text map (f_char1); otherwise TT26 draws it directly, and it is
 \ noted (the first DLMAX after a screen clear) or given to the map's cells
@@ -486,3 +464,22 @@
 .r_sbb  SKIP 4
 .r_ssv  SKIP NDSTAR
 }
+
+IF _FPOISON
+
+\ f_poison: make fpoison=on, a test build: F_FRAME's end writes &A5 EOR MCNT
+\ to the zero page bytes it does not keep (&06-&27 but INF), to show that the
+\ game reads none of them after a frame before writing it (here, in the room
+\ after the state, for the room)
+
+.f_poison
+ LDA MCNT
+ EOR #&A5
+ FOR z, &06, &27
+ IF z < &20 OR z > &21
+  STA z
+ ENDIF
+ NEXT
+ RTS
+
+ENDIF

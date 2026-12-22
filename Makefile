@@ -33,6 +33,11 @@ PYTHON?=python
 #                       (gfx-rcheck.asm, its map from 6-harness/romap.mjs) a
 #                       page a frame, and show a failure in the palette
 #
+#   fpoison=on          A test build: F_FRAME writes &A5 EOR MCNT to the zero
+#                       page bytes it does not keep (&06-&27 but INF), to show
+#                       that the game reads none of them after a frame before
+#                       writing it (gfx-frame.asm)
+#
 # So, for example:
 #
 #   make commander=max match=no verify=no
@@ -95,6 +100,12 @@ else
   romcheck-on=FALSE
 endif
 
+ifeq ($(fpoison), on)
+  fpoison-on=TRUE
+else
+  fpoison-on=FALSE
+endif
+
 variant-number=2
 folder=sth
 
@@ -108,6 +119,7 @@ all:
 	echo _INTERLACE_FIX=$(interlace-fix) >> 1-source-files/main-sources/elite-build-options.asm
 	echo _CIRCLES=$(circles-on) >> 1-source-files/main-sources/elite-build-options.asm
 	echo _ROMCHECK=$(romcheck-on) >> 1-source-files/main-sources/elite-build-options.asm
+	echo _FPOISON=$(fpoison-on) >> 1-source-files/main-sources/elite-build-options.asm
 	$(PYTHON) 2-build-files/streams.py measure > 3-assembled-output/compile.txt
 	$(PYTHON) 2-build-files/bank5.py $(BEEBASM)
 	$(BEEBASM) -i 1-source-files/main-sources/elite-missile.asm -v >> 3-assembled-output/compile.txt

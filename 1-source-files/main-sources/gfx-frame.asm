@@ -696,16 +696,20 @@ ENDIF                   \ (gfx-rcheck.asm)
 .ff1                    \ (the game's MFRAME has run L_SUN, the light for the
                         \ next iteration's ships, in bank 4)
 
- \ keep the zero page the renderer uses (&06-&27: the rasteriser's inputs,
- \ and the disc painter's scratch) in f_zsv, not on the stack: the frame's
- \ ship projection puts the vertices in XX3, page 1 from &0100, under the
- \ stack
- JMP f_zkeep            \ (Port: unrolled, a read of zero page and a store
-.ff_zk                  \ a byte: the loop's indexed pair, its count and its
- FOR z, &20, &27        \ branch took twice the time, on every frame; &06 to
-  LDA z                 \ &1F by f_zkeep, gfx-frame_cold.asm, in the room
-  STA f_zsv - &06 + z   \ after the state, which comes back here)
- NEXT
+ \ keep the game's bytes in the zero page the renderer uses (&06-&27: the
+ \ rasteriser's inputs, and the disc painter's scratch) in f_zsv, not on
+ \ the stack: the frame's ship projection puts the vertices in XX3, page 1
+ \ from &0100, under the stack. Only INF (&20-&21) is kept: the rest (T1,
+ \ SC, XX16, P, XX0, V, XX, YY) are the game's temporaries, which nothing
+ \ reads after the iteration's end before writing them (a build that wrote
+ \ &A5 EOR MCNT to all of &06-&27 at the frame's end flew the gate's 10,000
+ \ iterations with the game state identical but for INF, which the
+ \ comparison records: make fpoison=on builds that test), as the BBC Master
+ \ port's F3 found for its own zero page; unrolled
+ LDA &20
+ STA f_zsv+0
+ LDA &21
+ STA f_zsv+1
  LDX #&FF               \ (as the loop left X)
 
  BIT GMODE              \ the first space-mode frame since the screen was
@@ -769,9 +773,15 @@ ENDIF                   \ (gfx-rcheck.asm)
  BPL P%+5               \ code (f_gkeep)
  JSR f_gback
 
- JMP f_zback            \ restore the zero page (kept at ff1; unrolled too:
-.ff_zb                  \ f_zback, gfx-frame_cold.asm, in the room after the
-                        \ state, which comes back here)
+ \ restore INF, kept at ff1
+ LDA f_zsv+0
+ STA &20
+ LDA f_zsv+1
+ STA &21
+IF _FPOISON
+ JSR f_poison           \ (make fpoison=on, a test build: gfx-frame_cold.asm)
+ENDIF
+ LDX #&FF               \ (as the original restore's loop left X)
 
  LDA F_BACK             \ show it at the next vertical sync (the interrupt
  STA GPEND              \ reads GPEND once GFLIP is set)

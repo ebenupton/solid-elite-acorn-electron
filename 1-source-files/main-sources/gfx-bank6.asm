@@ -99,7 +99,7 @@ ENDIF
 .F_RP   SKIP 29 * MAXSH \ the ship records (F_SHIP): INWK 0-8, XX16, XX0, each
 F_SZL = F_RP + 6 * MAXSH  \ a field to an array of MAXSH (the ship's z, INWK
 F_SZH = F_RP + 7 * MAXSH  \ 6-7: the sort's)
-.f_zsv  SKIP &22        \ F_FRAME's keep of &06-&27
+.f_zsv  SKIP 2          \ F_FRAME's keep of INF (&20-&21)
 F_SRN = MAXSH * 15      \ (the most faces is 15)
 .F_SR   SKIP F_SRN      \ the ships' faces' levels (F_SHIP)
 .F_SLV  SKIP 52         \ the docking slot's vertices, as R_PXL .. R_PYH + 3
