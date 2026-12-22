@@ -443,6 +443,10 @@ TESTS = [
     ("MVS5", "MVS5", lambda: ((0, x, y, c, {"TYPE": t, "RAT2": d, "INWK+%d" % x: v[0], "INWK+%d" % (x + 1): v[1], "INWK+%d" % y: v[2], "INWK+%d" % (y + 1): v[3]})
         for (x, y), t, d, c, v in sample(4000 if QUICK else 200000, MVS5_PAIRS, [1, 2, 10, 31], [0, 0x80], [0, 1], MVS5_VECS)),
      ["A", "X", "Y", "N", "Z", "Q", "K", "K+1"] + ["INWK+%d" % k for k in range(9, 27)]),
+    # (SPS2: the port works A / 10 out without DVID4, whose Q and R it does
+    # not leave)
+    ("SPS2", "SPS2", lambda: ((a, 0x81, 0x5A, c, {"P": 0x33}) for a, c in EVERY(B, [0, 1])),
+     ["A", "X", "Y", "N", "Z", "C", "P"]),
     ("LL5", "LL5", lambda: ((0x11, 0x81, 0x5A, c, {"R": r, "Q": q, "S": 0x22, "T": 0x33}) for r, q, c in EVERY(B, B, [0, 1])),
      ["A", "X", "Y", "N", "Z", "C", "V", "Q", "R", "S", "T"]),
     ("LL38", "LL38", lambda: ((a, 0x81, 0x5A, c, {"R": r, "Q": q, "S": ss}) for a, r, q, ss, c in grid([0, 0x80, 0x33, 0xB3], B, B, [0, 0x80], [0, 1]) if not QUICK or (r ^ q) & 7 == 0),
