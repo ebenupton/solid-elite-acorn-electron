@@ -42,7 +42,10 @@
 //
 // --screen compares a hash of the original's screen memory (&6000-&7EFF, or
 // --screenlo .. --screenhi, e.g. 0x1000 0x7e00 for two builds of the port) at
-// every iteration, for a candidate that draws exactly as the original does.
+// every iteration, for a candidate that draws exactly as the original does;
+// with two Electron builds (--ref and --cand, --refpatch none), their own
+// screen memory, both buffers (&3000-&7FFF), for a change that should draw
+// the same.
 //
 // Speed: flight-loop iterations (TT100 to TT100 in the flight program, only
 // those with no other iteration in between) per emulated second, per window
@@ -110,7 +113,7 @@ async function run(label, build, seedBoot, refPatch = null) {
     const traceHooks = args.trace && isElectron(build) ? makeTraceHooks(args.trace, build, traceOut) : undefined;
     const t0 = Date.now();
     const elk = isElectron(build);
-    if (elk && args.screen) throw new Error("--screen: an Electron build's screen is another format");
+    if (elk && args.screen && !(isElectron(rb) && isElectron(cb))) throw new Error("--screen: an Electron build's screen is another format (but two Electron builds' screens can be compared)");
     const runElite = elk ? runEliteElectron : runEliteModelB;
     const r = await runElite({
         build, pilot, iters: ITERS, maxSecs: +(args.maxsecs || 4 * ITERS), refPatch, deadRegs: !!args.deadregs && label === "cand",

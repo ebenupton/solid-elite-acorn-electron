@@ -27,11 +27,16 @@
 //    done in clkh, as blib's debugWrite handlers do it; the overlay loader's
 //    stash rule needs the label OVSTASH (its 0x2E2 bytes: WP's two pages,
 //    then zero page at +&200) when the port has one;
-//  * the screen is not compared (opts.screen): the Electron's MODE 5 screen
-//    is another format; opts.shots gives PNG screenshots (640 x 256).
+//  * the screen is not compared with the original's (its MODE 5 screen is
+//    another format); opts.screen hashes the Electron's own screen memory
+//    (opts.screenLo .. opts.screenHi, by default both buffers, &3000-&7FFF)
+//    at each MLOOP, for comparing two builds of the port that should draw
+//    the same (bcompare.mjs --screen with an Electron reference and
+//    candidate); opts.shots gives PNG screenshots (640 x 256).
 // A run of the candidate is the same function of the build and the pilot as
 // blib's, and its results have the same fields.
 import { readFileSync, readdirSync, writeFileSync } from "fs";
+import { createHash } from "crypto";
 import { dirname, join } from "path";
 import { Clkh, ELK_KEYS } from "./clkh.mjs";
 import { regionsFor, canonFor, progHooks, DEAD_AFTER, DEAD_AT, PATCHES, loadSyms } from "./blib.mjs";
@@ -346,6 +351,10 @@ export async function runElite(opts) {
                 const { snap, dirty } = snapshot(true);
                 res.snaps.push(snap);
                 res.fsDirty.push(dirty);
+                if (opts.screen) {
+                    const lo = opts.screenLo ?? 0x3000, hi = opts.screenHi ?? 0x8000;
+                    res.screens.push(createHash("sha1").update(e.read(lo, hi - lo)).digest("hex").slice(0, 16));
+                }
                 res.iterTimes.push(emuSecs());
                 res.tt100AtIter.push(tt100);
                 if (opts.pilot.observe) opts.pilot.observe({ ...ctxBase, kind: "iter", prog: pn });
