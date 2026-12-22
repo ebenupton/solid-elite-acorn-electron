@@ -9268,6 +9268,28 @@ ENDIF
 
 \ ******************************************************************************
 \
+\       Name: dialsr
+\       Type: Subroutine
+\   Category: Dashboard
+\    Summary: Port: update the dashboard, for RES2
+\
+\ ------------------------------------------------------------------------------
+\
+\ Port: RES2's call of DIALS, which does not come through the main game loop's
+\ comparisons (EE20, where dsc and dsb are): it forgets both groups' flashing
+\ states, so that the main game loop makes its next call of each group.
+\
+\ ******************************************************************************
+
+.dialsr
+
+ LDA #&FF
+ STA dsc+5
+ STA dsb+7
+ JMP DIALS
+
+\ ******************************************************************************
+\
 \       Name: DIALS (Part 1 of 4)
 \       Type: Subroutine
 \   Category: Dashboard
@@ -25984,7 +26006,8 @@ ENDMACRO
  LDA #HI(LS%)           \ to indicate that the heap is empty
  STA SLSP+1
 
- JSR DIALS              \ Update the dashboard
+ JSR dialsr             \ Update the dashboard (Port: by dialsr, which has
+                        \ the main game loop's next DIALS draw every bar)
 
  JSR U%                 \ Call U% to clear the key logger
 
@@ -26883,7 +26906,132 @@ ENDIF
 
 .EE20
 
+                        \ Port: the dashboard is updated only when what it
+                        \ shows has changed (the BBC Master port's G1, in
+                        \ this port's form: DIL and DIL2 already draw a bar
+                        \ only when its length or colour changes, DLAST, but
+                        \ DIALS still worked each one out, in main RAM). The
+                        \ speed, roll and pitch bars, which DIALS draws on
+                        \ every iteration, depend only on DELTA, ALP1, ALP2,
+                        \ BETA, BET1 and the flashing state (MCNT AND 8 AND
+                        \ FLH, as PZW tests it); the bars it draws when MCNT
+                        \ AND 3 = 0 on ENERGY, FSH, ASH, QQ14, CABTMP, GNTMP,
+                        \ ALTIT and the flashing state. Each is compared with
+                        \ its value at the last call of DIALS that drew its
+                        \ group (dsc, dsb): with none changed DIALS is not
+                        \ called, and on the iterations with MCNT AND 3 = 0
+                        \ only COMPAS is, which DIALS ends with. A, X, Y, C
+                        \ and DIALS's temporaries (K, K+1, T1, P, Q, R, S, T,
+                        \ COL, SC) are then not as the original leaves them:
+                        \ nothing reads them before writing them (the
+                        \ harness scrambles them at dials9: DEAD_AT)
+
+ LDX #0                 \ X counts the values that have changed
+
+ LDA MCNT               \ The flashing state, in Y
+ AND #%00001000
+ AND FLH
+ TAY
+
+ CPY dsc+5              \ The first group: the flashing state, DELTA, ALP1,
+ BEQ P%+6               \ ALP2, BETA and BET1, each noted if it has changed
+ STY dsc+5
+ INX
+ LDA DELTA
+ CMP dsc
+ BEQ P%+6
+ STA dsc
+ INX
+ LDA ALP1
+ CMP dsc+1
+ BEQ P%+6
+ STA dsc+1
+ INX
+ LDA ALP2
+ CMP dsc+2
+ BEQ P%+6
+ STA dsc+2
+ INX
+ LDA BETA
+ CMP dsc+3
+ BEQ P%+6
+ STA dsc+3
+ INX
+ LDA BET1
+ CMP dsc+4
+ BEQ P%+6
+ STA dsc+4
+ INX
+
+ LDA MCNT               \ If MCNT AND 3 is non-zero, DIALS draws only the
+ AND #3                 \ first group: jump to ee22 to call it if any of the
+ BNE ee22               \ group has changed
+
+ CPY dsb+7              \ The second group: the flashing state when it was
+ BEQ P%+6               \ last drawn, FSH, ASH and ENERGY (which follow one
+ STY dsb+7              \ another), QQ14, CABTMP, GNTMP and ALTIT
+ INX
+ LDY #2
+
+.ee2a
+
+ LDA FSH,Y
+ CMP dsb,Y
+ BEQ P%+6
+ STA dsb,Y
+ INX
+ DEY
+ BPL ee2a
+
+ LDA QQ14
+ CMP dsb+3
+ BEQ P%+6
+ STA dsb+3
+ INX
+ LDA CABTMP
+ CMP dsb+4
+ BEQ P%+6
+ STA dsb+4
+ INX
+ LDA GNTMP
+ CMP dsb+5
+ BEQ P%+6
+ STA dsb+5
+ INX
+ LDA ALTIT
+ CMP dsb+6
+ BEQ P%+6
+ STA dsb+6
+ INX
+
+ TXA                    \ If anything has changed, jump to ee21 to call DIALS
+ BNE ee21
+
+ JSR COMPAS             \ Nothing has: only the compass, as DIALS ends
+
+ JMP dials9
+
+.dsc
+
+ EQUB &FF, &FF, &FF     \ DELTA, ALP1, ALP2, BETA, BET1 and the flashing state
+ EQUB &FF, &FF, &FF     \ at the last DIALS (&FF: none yet, as none is &FF)
+
+.dsb
+
+ EQUB &FF, &FF, &FF     \ FSH, ASH, ENERGY, QQ14, CABTMP, GNTMP, ALTIT and the
+ EQUB &FF, &FF, &FF     \ flashing state at the last DIALS with MCNT AND 3 = 0
+ EQUB &FF, &FF          \ (the flashing state is 0 or 8, so &FF is none yet)
+
+.ee22
+
+ TXA                    \ If nothing of the first group has changed, jump to
+ BEQ dials9             \ dials9 to skip DIALS
+
+.ee21
+
  JSR DIALS              \ Call DIALS to update the dashboard
+
+.dials9
 
  LDA QQ11               \ If this is a space view, skip the following five
  BEQ P%+13              \ instructions (i.e. jump to JSR TT17 below)

@@ -508,6 +508,16 @@ export const FSZONE = [[0x1000, 0x1100], [0x1600, 0x2600], [0x3C00, 0x3EE2]];
 //   WPLS    A, X, C: in record mode WPLS only empties the sun's heap
 //   MAD     V: MAD's own path for |Q| = 0 (mad2) leaves V as it was
 export const DEAD_AFTER = [["DIALS", "a"], ["SUN", "axy"], ["PTCLS", "axyc"], ["WPLS", "axc"], ["MAD", "v"]];
+// DEAD_AT: registers, flags and variables that the port claims dead at a
+// label of the flight program (scrambled there each time it runs, with
+// opts.deadRegs, as DEAD_AFTER's):
+//   dials9  the main game loop after its JSR DIALS, which it skips when the
+//           speed, the roll, the pitch and the flashing state are as the
+//           last call drew them (the BBC Master port's G1, as this port has
+//           it): A, X, Y and C, and what DIALS and its bars leave in zero
+//           page (K, K+1, T1, P, Q, R, S, T, COL, SC), are not as the
+//           original leaves them, and nothing reads them before writing them
+export const DEAD_AT = [["dials9", "axyc", [["K", 2], ["T1", 1], ["P", 1], ["Q", 1], ["R", 1], ["S", 1], ["T", 1], ["COL", 1], ["SC", 2]]]];
 
 export async function runElite(opts) {
     const b = opts.build;
@@ -569,6 +579,14 @@ export async function runElite(opts) {
         const img = P.flight.images.find(im => (role === undefined || im.map === role || im.map === "m") && a >= im.base && a + 3 <= im.base + im.data.length);
         if (!img) continue;
         add("DEAD", { prog: P.flight, name: n, a, map: img.map, sig: [0, 1, 2].map(i => img.data[a + i - img.base]), regs, n });
+    }
+    if (opts.deadRegs) for (const [n, regs, mem] of DEAD_AT) {
+        const a = P.flight.sy[n];
+        if (a === undefined) continue;
+        const role = P.flight.bank[n];
+        const img = P.flight.images.find(im => (role === undefined || im.map === role || im.map === "m") && a >= im.base && a + 3 <= im.base + im.data.length);
+        if (!img) continue;
+        add("DEADAT", { prog: P.flight, name: n, a, map: img.map, sig: [0, 1, 2].map(i => img.data[a + i - img.base]), regs, n, mem: mem || [] });
     }
     add("LAS", lasHook); add("LASN", lasNext);
     // the build's patches (PATCHES above), on the flight program
@@ -717,6 +735,15 @@ export async function runElite(opts) {
                 if (!byPc.get(ret)?.some(x => x.key === "DEADRET")) add("DEADRET", { prog: null, name: "deadret", a: ret, map: "m", sig: [] });
                 break;
             }
+            case "DEADAT":
+                for (const r of h.regs) {
+                    const v = deadRnd();
+                    if (r === "a" || r === "x" || r === "y") cpu[r] = v & 255;
+                    else cpu.p[r] = !!(v & 256);
+                }
+                for (const [sym, len] of h.mem) for (let i = 0; i < len; i++) wr(P.flight.sy[sym] + i, [deadRnd() & 255]);
+                res.deadN[h.n] = (res.deadN[h.n] || 0) + 1;
+                break;
             case "DEADRET":
                 for (let j = deadPend.length - 1; j >= 0; j--) {
                     const d = deadPend[j];

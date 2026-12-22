@@ -34,7 +34,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { Clkh, ELK_KEYS } from "./clkh.mjs";
-import { regionsFor, canonFor, progHooks, DEAD_AFTER, PATCHES, loadSyms } from "./blib.mjs";
+import { regionsFor, canonFor, progHooks, DEAD_AFTER, DEAD_AT, PATCHES, loadSyms } from "./blib.mjs";
 
 // the machine a build.json names: "electron", or "modelb" (the default)
 export function machineOf(buildOrFile) {
@@ -161,6 +161,14 @@ export async function runElite(opts) {
         const img = P.flight.images.find(im => (role === undefined || im.map === role || im.map === "m") && a >= im.base && a + 3 <= im.base + im.data.length);
         if (!img) continue;
         add("DEAD", { prog: P.flight, name: n, a, map: img.map, sig: [0, 1, 2].map(i => img.data[a + i - img.base]), regs, n });
+    }
+    if (opts.deadRegs) for (const [n, regs, mem] of DEAD_AT) {
+        const a = P.flight.sy[n];
+        if (a === undefined) continue;
+        const role = P.flight.bank[n];
+        const img = P.flight.images.find(im => (role === undefined || im.map === role || im.map === "m") && a >= im.base && a + 3 <= im.base + im.data.length);
+        if (!img) continue;
+        add("DEADAT", { prog: P.flight, name: n, a, map: img.map, sig: [0, 1, 2].map(i => img.data[a + i - img.base]), regs, n, mem: mem || [] });
     }
     add("LAS", lasHook); add("LASN", lasNext);
     // opts.hooks: a tool's own, [{ a, map, sig, fn(ctx) }] (map "m" or a bank
@@ -302,6 +310,15 @@ export async function runElite(opts) {
                 if (!deadRet.has(ret)) deadRet.set(ret, add("DEADRET", { prog: null, name: "deadret", a: ret, map: "m", sig: [] }));
                 break;
             }
+            case "DEADAT":
+                for (const r of h.regs) {
+                    const v = deadRnd();
+                    if (r === "a" || r === "x" || r === "y") e[r] = v & 255;
+                    else e.p[r] = !!(v & 256);
+                }
+                for (const [sym, len] of h.mem) for (let i = 0; i < len; i++) wr(fsy[sym] + i, [deadRnd() & 255]);
+                res.deadN[h.n] = (res.deadN[h.n] || 0) + 1;
+                break;
             case "DEADRET":
                 for (let j = deadPend.length - 1; j >= 0; j--) {
                     const d = deadPend[j];
