@@ -36804,8 +36804,18 @@ LIGHT_SUN = TRUE
 
 .MVS4
 
+ STY mv4y               \ Port: keep Y for the patched MADs (mv4ma, mv4mb)
+
  LDA ALPHA              \ Set Q = alpha (the roll angle to rotate through)
  STA Q
+
+ CMP mv4la              \ Port: patch alpha into mv4ma if it has changed
+ BEQ mvs4p              \ since the last call
+ LDX #0
+ JSR mv4p
+ LDA ALPHA
+
+.mvs4p
 
  ASL A                  \ Port: if |alpha| = 0 (alpha = 0 or &80) and nosev_y
  BNE mvs4a              \ is not -0 (nosev_y_hi <> &80), then the first MAD
@@ -36828,7 +36838,7 @@ LIGHT_SUN = TRUE
  LDA INWK+1,Y           \ Set A = -nosev_x_hi
  EOR #%10000000
 
- JSR MAD                \ Set (A X) = Q * A + (S R)
+ JSR mv4ma               \ Set (A X) = Q * A + (S R)
  STA INWK+3,Y           \           = alpha * -nosev_x_hi + nosev_y
  STX INWK+2,Y           \
                         \ and store (A X) in nosev_y, so this does:
@@ -36847,7 +36857,7 @@ LIGHT_SUN = TRUE
 
                         \ Port: A = nosev_y_hi still, from the STA above
 
- JSR MAD                \ Set (A X) = Q * A + (S R)
+ JSR mv4ma               \ Set (A X) = Q * A + (S R)
  STA INWK+1,Y           \           = alpha * nosev_y_hi + nosev_x
  STX INWK,Y             \
                         \ and store (A X) in nosev_x, so this does:
@@ -36859,6 +36869,14 @@ LIGHT_SUN = TRUE
 
  LDA BETA               \ Set Q = beta (the pitch angle to rotate through)
  STA Q
+
+ CMP mv4lb              \ Port: patch beta into mv4mb if it has changed since
+ BEQ mvs4q              \ the last call
+ LDX #mv4mb-mv4ma
+ JSR mv4p
+ LDA BETA
+
+.mvs4q
 
  ASL A                  \ Port: if |beta| = 0 (beta = 0 or &80) and nosev_y
  BNE mvs4c              \ is not -0 (nosev_y_hi <> &80), then the next MAD
@@ -36880,7 +36898,7 @@ LIGHT_SUN = TRUE
  LDA INWK+5,Y           \ Set A = -nosev_z_hi
  EOR #%10000000
 
- JSR MAD                \ Set (A X) = Q * A + (S R)
+ JSR mv4mb               \ Set (A X) = Q * A + (S R)
  STA INWK+3,Y           \           = beta * -nosev_z_hi + nosev_y
  STX INWK+2,Y           \
                         \ and store (A X) in nosev_y, so this does:
@@ -36899,7 +36917,7 @@ LIGHT_SUN = TRUE
 
                         \ Port: A = nosev_y_hi still, from the STA above
 
- JSR MAD                \ Set (A X) = Q * A + (S R)
+ JSR mv4mb               \ Set (A X) = Q * A + (S R)
  STA INWK+5,Y           \           = beta * nosev_y_hi + nosev_z
  STX INWK+4,Y           \
                         \ and store (A X) in nosev_z, so this does:
@@ -36907,6 +36925,126 @@ LIGHT_SUN = TRUE
                         \ nosev_z = nosev_z + beta * nosev_y_hi
 
  RTS                    \ Return from the subroutine
+
+                        \ Port: mv4ma and mv4mb are MAD with Q = alpha and Q =
+                        \ beta patched in by mv4p (the BBC Master port's G2):
+                        \ (A X) = Q * A + (S R), with P, T, T1, X, the flags
+                        \ and the result as MAD leaves them, and Y = mv4y.
+                        \ The product (A P) = |A| * |Q| with the sign of A EOR
+                        \ Q is made from the quarter squares, as MULT1 makes
+                        \ it, QS(|A| + |Q|) - QS(||A| - |Q||), with |Q| and
+                        \ Q's sign as immediates and both squares read by
+                        \ index, and then MAD goes on as from mad1 (add1 or
+                        \ MU8: mv4tl, which mv4mb shares). When |Q| = 0, mv4p
+                        \ makes the first three bytes a JMP to mad2, MAD's
+                        \ |Q| = 0 case (as they are assembled)
+
+MACRO MV4M
+ EQUB &4C               \ (patched: TAX : EOR #Q's sign; or JMP mad2)
+ EQUW mad2
+ AND #%10000000         \ T = the sign of Q * A
+ STA T
+ TXA                    \ X = |A| + |Q| (below 256), Y = ||A| - |Q||
+ AND #%01111111
+ TAY
+ CLC
+ ADC #0                 \ (patched: |Q|)
+ TAX
+ TYA
+ SEC
+ SBC #0                 \ (patched: |Q|)
+ BCS P%+6
+ EOR #&FF
+ ADC #1
+ TAY
+ LDA QSL,X              \ (A P) = |A| * |Q|, with T's sign
+ SEC
+ SBC QSL,Y
+ STA P
+ LDA QSH,X
+ SBC QSH,Y
+ ORA T
+ STA T1                 \ and on as MAD's mad1 after its MULT1: T1 = A
+ENDMACRO
+
+.mv4la
+
+ EQUB 0                 \ the alpha last patched in (0, as assembled: the
+                        \ JMP mad2 and the zero operands are mv4p's for Q = 0,
+                        \ so the bytes always match the value noted here)
+
+.mv4ma
+
+ MV4M
+
+.mv4tl
+
+ LDY mv4y               \ then ADD's sum at add1 (with C clear) if A and S
+ EOR S                  \ have the same sign, or MU8
+ CLC
+ BMI P%+5
+ JMP add1
+ JMP MU8
+
+.mv4lb
+
+ EQUB 0                 \ the beta last patched in (0, as assembled)
+
+.mv4mb
+
+ MV4M
+
+ JMP mv4tl
+
+.mv4y
+
+ EQUB 0                 \ MVS4's Y, for mv4ma and mv4mb
+
+ ASSERT mv4lb - mv4la = mv4mb - mv4ma
+
+
+\ ******************************************************************************
+\
+\       Name: mv4p
+\       Type: Subroutine
+\   Category: Moving
+\    Summary: Port: patch Q = A into MVS4's mv4ma (X = 0) or mv4mb (X = mv4mb -
+\             mv4ma)
+\       Area: hot, main
+\
+\ ------------------------------------------------------------------------------
+\
+\ Port: |Q| into its two operands, and its first three bytes: TAX : EOR #(Q's
+\ sign), or JMP mad2 when |Q| = 0. In main RAM: it runs only when the roll or
+\ the pitch has changed since the last call of MVS4.
+\
+\ ******************************************************************************
+
+.mv4p
+
+ STA mv4la,X
+ AND #%01111111
+ STA mv4ma+13,X
+ STA mv4ma+18,X
+ BEQ mv4pz
+ LDA #&AA               \ (TAX)
+ STA mv4ma,X
+ LDA #&49               \ (EOR #)
+ STA mv4ma+1,X
+ LDA mv4la,X
+ AND #%10000000
+ STA mv4ma+2,X
+ RTS
+
+.mv4pz
+
+ LDA #&4C               \ (JMP)
+ STA mv4ma,X
+ LDA #LO(mad2)
+ STA mv4ma+1,X
+ LDA #HI(mad2)
+ STA mv4ma+2,X
+ RTS
 
 \ ******************************************************************************
 \
