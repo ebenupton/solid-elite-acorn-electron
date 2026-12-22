@@ -1,119 +1,114 @@
-hot &8000-&A698: 58 units, 9881 bytes, 0 free
+hot &8000-&A698: 55 units, 9876 bytes, 5 free
   &8000    22 S%
   &8016    13 INBAY
   &8023     9 LTLI
   &802C    11 DEEOR
   &8037    20 DOENTRY..DEATH2
-  &804B   946 Main flight loop (Part 1 of 16)..Main flight loop (Part 8 of 16)
-  &83FD   204 Main flight loop (Part 11 of 16)..Main flight loop (Part 12 of 16)
-  &84C9     1 FLKB
-  &84CA   130 PIX1..PIXEL2
-  &854C  1258 STARS..STARS1
-  &8A36   258 STARS6
-  &8B38    92 MVT3
-  &8B94   172 MVS5
-  &8C40   127 DILX
-  &8CBF   266 MU5..MULT3
-  &8DC9    76 MLS2..MLS1
-  &8E15   100 SQUA..MU11
-  &8E79   257 FMLTU2..MLTU2
-  &8F7A     1 MUT2
-  &8F7B    77 MUT1..MULT1
-  &8FC8    10 MULT12
-  &8FD2   131 TAS3..ADD
-  &9055    33 TIS1
-  &9076    43 DV42..DVID4
-  &90A1   180 DVID3B2
-  &9155    23 cntr
-  &916C   114 CPIX4..CPIX2
-  &91DE   136 PROJ..PL9 (Part 3 of 3)
-  &9266     1 PLS1
-  &9267     1 PLS2
-  &9268     1 PLS22
-  &9269    98 CHKON..PLS6
-  &92CB   202 ZINF..Main game loop (Part 6 of 6)
-  &9395    13 FAROF..FAROF2
-  &93A2   145 SPS1..NORM
-  &9433   352 DKJ1..DK4
-  &9593    86 TIS2
-  &95E9    70 TIS3..DVIDT
-  &962F    60 LL5
-  &966B   110 LL28
-  &96D9   148 L5SET
-  &976D     4 SHCOL
-  &9771     6 RECM
-  &9777    28 MFRAME
-  &9793    11 LL42F
-  &979E   726 L_REC
-  &9A74  1653 LL9 (Part 1 of 12)..LL9 (Part 6 of 12)
-  &A0E9   385 LL61..LL9 (Part 9 of 12)
-  &A26A     1 LL9 (Part 9 of 12), drawing
-  &A26B     6 LL9 (Part 10 of 12)
-  &A271     1 LL9 (Part 11 of 12)
-  &A272     2 LL9 (Part 12 of 12)
-  &A274   420 MVEIT (Part 1 of 9)..MVEIT (Part 9 of 9)
-  &A418    87 MVT1
-  &A46F   103 MVS4
-  &A4D6    53 MVT6
-  &A50B   190 MV40
-  &A5C9   208 LYN..SCAN
-hotm &1A58-&1E3F: 29 units, 945 bytes, 55 free
+  &804B   994 Main flight loop (Part 1 of 16)..Main flight loop (Part 8 of 16)
+  &842D   213 Main flight loop (Part 11 of 16)..Main flight loop (Part 12 of 16)
+  &8502    26 UNIV
+  &851C     1 FLKB
+  &851D  1321 STARS..STARS1
+  &8A46    92 MVT3
+  &8AA2   167 MVS5
+  &8B49    11 dialsr
+  &8B54   127 DILX
+  &8BD3   266 MU5..MULT3
+  &8CDD    76 MLS2..MLS1
+  &8D29   100 SQUA..MU11
+  &8D8D   257 FMLTU2..MLTU2
+  &8E8E     1 MUT2
+  &8E8F    77 MUT1..MULT1
+  &8EDC    10 MULT12
+  &8EE6   131 TAS3..ADD
+  &8F69    33 TIS1
+  &8F8A   180 DVID3B2
+  &903E    23 cntr
+  &9055   114 CPIX4..CPIX2
+  &90C7   136 PROJ..PL9 (Part 3 of 3)
+  &914F     1 PLS1
+  &9150     1 PLS2
+  &9151     1 PLS22
+  &9152    98 CHKON..PLS6
+  &91B4   382 ZINF..Main game loop (Part 6 of 6)
+  &9332   145 SPS1..NORM
+  &93C3   352 DKJ1..DK4
+  &9523    86 TIS2
+  &9579    60 LL5
+  &95B5   110 LL28
+  &9623   148 L5SET
+  &96B7     4 SHCOL
+  &96BB     6 RECM
+  &96C1    28 MFRAME
+  &96DD   747 L_REC
+  &99C8  1653 LL9 (Part 1 of 12)..LL9 (Part 6 of 12)
+  &A03D   385 LL61..LL9 (Part 9 of 12)
+  &A1BE     1 LL9 (Part 9 of 12), drawing
+  &A1BF     1 LL9 (Part 10 of 12)
+  &A1C0     1 LL9 (Part 11 of 12)
+  &A1C1     2 LL9 (Part 12 of 12)
+  &A1C3     1 LL9 (Part 12 of 12), drawing
+  &A1C4   454 MVEIT (Part 1 of 9)..MVEIT (Part 9 of 9)
+  &A38A    87 MVT1
+  &A3E1   240 MVS4
+  &A4D1    53 MVT6
+  &A506   190 MV40
+  &A5C4   208 LYN..SCAN
+hotm &1A58-&1E3F: 27 units, 994 bytes, 6 free
   &1A58    41 SUNSC
-  &1A81    26 UNIV
-  &1A9B    10 CTWOS
-  &1AA5    15 HLOIN2
-  &1AB4    38 MAS3
-  &1ADA    16 PZW
-  &1AEA    59 VCSU1..TAS1
-  &1B25    24 TAS6
-  &1B3D    85 HITCH
-  &1B92     5 MU6
-  &1B97     3 DET1
-  &1B9A    16 SHD..DENGY
-  &1BAA    18 SPS3
-  &1BBC    14 GINF
-  &1BCA    17 SUNUP
-  &1BDB    12 SUNE
-  &1BE7    78 TT17
-  &1C35    14 DPLT
-  &1C43    23 DKS3
-  &1C5A    73 SHPPT
-  &1CA3    16 LL9F
-  &1CB3    14 H_PTCLS
-  &1CC1    14 H_PTCLSE
-  &1CCF    17 H_DOT
-  &1CE0    78 H_LL42..H_EE31
-  &1D2E    83 S_SHIP
-  &1D81     1 LL9 (Part 12 of 12), drawing
-  &1D82   107 LL120..LL123
-  &1DED    28 LL129
-hotx &1100-&18FF: 8 units, 2048 bytes, 0 free
-  &1100   349 Main flight loop (Part 13 of 16)..SPIN
-  &125D   216 DIALS (Part 1 of 4)..DIALS (Part 4 of 4)
-  &1335   255 STARS2..QSMUL
-  &1434   277 GCASH..DOEXP
-  &1549   231 COMPAS..SP2
-  &1630   340 SUN (Part 1 of 4)..CIRCLE
-  &1784   112 RDKEY
-  &17F4   268 LS_SEED
+  &1A81    10 CTWOS
+  &1A8B    59 VCSU1..TAS1
+  &1AC6    24 TAS6
+  &1ADE    85 HITCH
+  &1B33     5 MU6
+  &1B38    43 DV42..DVID4
+  &1B63     3 DET1
+  &1B66    16 SHD..DENGY
+  &1B76    18 SPS3
+  &1B88    17 SUNUP
+  &1B99    12 SUNE
+  &1BA5    78 TT17
+  &1BF3    13 FAROF..FAROF2
+  &1C00     7 MAS4
+  &1C07    14 DPLT
+  &1C15   109 EXNO3..KYTB
+  &1C82    73 SHPPT
+  &1CCB    86 H_CIRC
+  &1D21    16 LL9F
+  &1D31    14 H_PTCLS
+  &1D3F    14 H_PTCLSE
+  &1D4D    17 H_DOT
+  &1D5E    11 LL42F
+  &1D69    78 H_LL42..H_EE31
+  &1DB7    83 S_SHIP
+  &1E0A    48 mv4p
+hotx &1100-&18FF: 8 units, 2047 bytes, 1 free
+  &1100   346 Main flight loop (Part 13 of 16)..SPIN
+  &125A   258 STARS6
+  &135C   255 STARS2..QSMUL
+  &145B   267 GCASH..DOEXP
+  &1566   243 COMPAS..SP2
+  &1659   340 SUN (Part 1 of 4)..CIRCLE
+  &17AD    70 TIS3..DVIDT
+  &17F3   268 LS_SEED
 hotl &2C50-&2FFF: 3 units, 944 bytes, 0 free
-  &2C50    14 MAS2
-  &2C5E   579 TACTICS (Part 1 of 7)..TACTICS (Part 7 of 7)
+  &2C50   579 TACTICS (Part 1 of 7)..TACTICS (Part 7 of 7)
+  &2E93    14 GINF
   &2EA1   351 KS3..SFX
-hots &2450-&2C4F: 16 units, 2046 bytes, 2 free
-  &2450   146 BLINE
-  &24E2   125 DIL2
-  &255F   187 DOCKIT
-  &261A   123 BUMP2..REDU2
-  &2695   113 SUNLAU
-  &2706   171 NWSHP
-  &27B1   126 WPLS2..WPLS
-  &282F   165 TT102
-  &28D4     7 MAS4
-  &28DB   109 EXNO3..KYTB
-  &2948   136 DKS1..DKS2
-  &29D0   162 TIDY
-  &2A72    86 H_CIRC
-  &2AC8   128 SHAND
-  &2B48   122 LL118
-  &2BC2   140 PU1
+hots &2450-&2C4F: 16 units, 2048 bytes, 0 free
+  &2450   132 PIX1..PIXEL2
+  &24D4    24 MAS2
+  &24EC   216 DIALS (Part 1 of 4)..DIALS (Part 4 of 4)
+  &25C4    16 PZW
+  &25D4   125 DIL2
+  &2651   187 DOCKIT
+  &270C   109 BUMP2..ARCTAN
+  &2779   113 SUNLAU
+  &27EA   171 NWSHP
+  &2895   126 WPLS2..WPLS
+  &2913   146 TT102
+  &29A5   112 RDKEY
+  &2A15   141 DKS1..DKS2
+  &2AA2   162 TIDY
+  &2B44   128 SHAND
+  &2BC4   140 PU1

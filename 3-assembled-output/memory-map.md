@@ -12,8 +12,8 @@
 | main RAM | `&0D7A-&0D9D` | `CATD` | 36 | 0 |
 | main RAM | `&0E00-&0FD2` | `WP` | 467 | 0 |
 | main RAM (flight) | `&0FD3-&0FF8` | the parked sun, `SUNPK` and `SUNPF`, in `WP`'s tail (DFS's catalogue's end between disc commands: `CATD` reads it back before each one, and `ovload` keeps `WP` across an overlay's load) | 38 | 0 |
-| main RAM (flight) | `&1100-&18FF` | the third main RAM part (`hotx`: more of the hot pass's blocks tagged `Area: hot, main`), in DFS's pages for open files, which the game never has; `D.LOW` carries it (after the fourth and second parts, over buffer 0) and `LOWLD` copies it down | 2048 | 0 |
-| main RAM (flight) | `&1900-&1E3F` | the main RAM part: the low pass, then `hotm` | 1289 | 55 |
+| main RAM (flight) | `&1100-&18FF` | the third main RAM part (`hotx`: more of the hot pass's blocks tagged `Area: hot, main`), in DFS's pages for open files, which the game never has; `D.LOW` carries it (after the fourth and second parts, over buffer 0) and `LOWLD` copies it down | 2047 | 1 |
+| main RAM (flight) | `&1900-&1E3F` | the main RAM part: the low pass, then `hotm` | 1338 | 6 |
 | main RAM (docked) | `&1900-&1E3F` | the main RAM part: the low pass, then `hotm` | 173 | 1171 |
 | main RAM | `&1E40-&1EDF` | the mailbox, `MBOX`: the rasteriser's inputs (the stars at its end, `&67-&9F`); sharing its polygon vertices, `PCLI`'s command and OSFILE block, the circle records from `PF_HOOK` to the frame (`&00-&49`, `&52-&5D`) and the disc layer's batches (`&00-&65`) | 160 | 0 |
 | main RAM | `&1EE0-&1F7F` | the missile's blueprint | 160 | 0 |
@@ -22,12 +22,12 @@
 | main RAM | `&1FA8-&1FFD` | the circle engine's variables (main high: `gfx-planet7.asm`, `gfx-merid.asm`) | 0 | 86 |
 | main RAM | `&1FFE-&1FFF` | `VEC` | 2 | 0 |
 | main RAM | `&2000-&244F` | the staging area (`STAGE%`, on over buffer 0 for a program's images; a blueprint file stages over buffer 0, `BPSTAGE%`); in flight the overlays' region, where they run (`D.OV1` 1098 bytes, which `D.LOW` carries, `D.OV2` 783) | 1098 | 6 |
-| main RAM (flight) | `&2450-&2C4F` | the fourth main RAM part (`hots`: more of the hot pass's blocks tagged `Area: hot, main`), in the staging area's top, where nothing stages in flight; `D.LOW` loads it in its place | 2046 | 2 |
+| main RAM (flight) | `&2450-&2C4F` | the fourth main RAM part (`hots`: more of the hot pass's blocks tagged `Area: hot, main`), in the staging area's top, where nothing stages in flight; `D.LOW` loads it in its place | 2048 | 0 |
 | main RAM (flight) | `&2C50-&2FFF` | the second main RAM part, `D.LOW` (`hotl`: the hot pass's blocks tagged `Area: hot, main`, loaded by `DEEOR`) | 944 | 0 |
 | main RAM | `&3000-&57FF` | buffer 0: a MODE 5 screen, the space view and the dashboard | 10240 | 0 |
 | main RAM | `&5800-&7FFF` | buffer 1, the direct-mode screen: the same | 10240 | 0 |
-| bank 4 (flight) | `&8000-&A698` | `S%` and the hot pass | 9881 | 0 |
-| bank 4 (flight) | `&A699-&B138` | the planet's surface (bank 4 passes: `pf_tilt`, `pc_circ`) | 2712 | 8 |
+| bank 4 (flight) | `&8000-&A693` | `S%` and the hot pass | 9876 | 0 |
+| bank 4 (flight) | `&A694-&B138` | the planet's surface (bank 4 passes: `pf_tilt`, `pc_circ`) | 2712 | 13 |
 | bank 4 (flight) | `&B139-&B19E` | the far block (`elite-far.asm`): the far calls `farC` and `farH`, the same bytes in each program's home and cold banks | 102 | 0 |
 | bank 4 (flight) | `&B19F-&B1FF` | the common block (`elite-common.asm`): the code that pages the banks (`C_POLY`, `C_T5`, `C_T7`, `GCALL`, `C_HOME`), the same bytes in every bank | 96 | 1 |
 | bank 4 (flight) | `&B200-&B2FF` | `PF_HOOK` (bank 4 high pass) | 235 | 21 |
@@ -43,8 +43,8 @@
 | bank 4 (docked) | `&BBA2-&BBFF` | (free) | 0 | 94 |
 | bank 4 (docked) | `&BC00-&BFFF` | the quarter squares `QSL`, `QSH` (made by the loader) | 1024 | 0 |
 | bank 7 (flight) | `&8000-&8922` | the disc layer's half-widths and rows, page aligned (`gfx-frame.asm`'s bank 7 low pass; in the image, as zeros) | 2339 | 0 |
-| bank 7 (flight) | `&8923-&8CF5` | the cold pass (`ovload`, `LOWLD` and the blocks that the overlays reach into, or that read what they do) | 979 | 0 |
-| bank 7 (flight) | `&8CF6-&B138` | the renderer's window (bank 7 passes): the disc layer whole, its painter, the second disc, the frame layer's disc part, the circle engine's `PC_ROWS` | 9004 | 279 |
+| bank 7 (flight) | `&8923-&8D32` | the cold pass (`ovload`, `LOWLD` and the blocks that the overlays reach into, or that read what they do) | 1040 | 0 |
+| bank 7 (flight) | `&8D33-&B138` | the renderer's window (bank 7 passes): the disc layer whole, its painter, the second disc, the frame layer's disc part, the circle engine's `PC_ROWS` | 9024 | 198 |
 | bank 7 (flight) | `&B139-&B19E` | the far block (`elite-far.asm`): the far calls `farC` and `farH`, the same bytes in each program's home and cold banks | 102 | 0 |
 | bank 7 (flight) | `&B19F-&B1FF` | the common block (`elite-common.asm`): the code that pages the banks (`C_POLY`, `C_T5`, `C_T7`, `GCALL`, `C_HOME`), the same bytes in every bank | 96 | 1 |
 | bank 7 (flight) | `&B200-&B3FF` | the painter's entries (`DPENT%`), which the common block calls, and its own call of bank 5; the painter's operands' patch | 310 | 202 |
@@ -62,17 +62,17 @@
 | bank 5 | `&B155-&B19E` | (free: the room below the per-x tables, to the common block) | 0 | 74 |
 | bank 5 | `&B19F-&B1FF` | the common block (`elite-common.asm`): the code that pages the banks (`C_POLY`, `C_T5`, `C_T7`, `GCALL`, `C_HOME`), the same bytes in every bank | 96 | 1 |
 | bank 5 | `&B200-&B3FF` | the room below the per-x tables: `r_gl`, `r_wq`, the interrupt handler (`RIRQ`, `gfx-irq.asm`) | 473 | 39 |
-| bank 5 | `&B400-&BF78` | the per-x tables, the stars, `r_setup`, the repair, `R_GETW`, `r_pclip`, `r_pset`, `R_SPAN`, `R_MARKDIRTY`, `R_INIT`, `R_LINE`'s cold part, `R_RESETBUF` | 2937 | 0 |
-| bank 5 | `&BF79-&BFFF` | `RJT`, the jump table | 42 | 93 |
-| bank 6 | `&8000-&96FF` | the flight code's cold 6 pass (`Area: cold 6`: `elite-flight-c6.asm`, `C6.bin`; the room `C6SZ`), with the flight code's recursive text tokens (`QQ18`) | 5754 | 134 |
-| bank 6 | `&9700-&AC76` | the frame layer's code (bank 6 passes) | 5495 | 0 |
-| bank 6 | `&AC77-&B0F4` | the faces' and the lighting's tables | 1150 | 0 |
-| bank 6 | `&B0F5-&B138` | (free) | 0 | 68 |
+| bank 5 | `&B400-&BF89` | the per-x tables, the stars, `r_setup`, the repair, `R_GETW`, `r_pclip`, `r_pset`, `R_SPAN`, `R_MARKDIRTY`, `R_INIT`, `R_LINE`'s cold part, `R_RESETBUF` | 2954 | 0 |
+| bank 5 | `&BF8A-&BFFF` | `RJT`, the jump table | 42 | 76 |
+| bank 6 | `&8000-&97C7` | the flight code's cold 6 pass (`Area: cold 6`: `elite-flight-c6.asm`, `C6.bin`; the room `C6SZ`), with the flight code's recursive text tokens (`QQ18`) | 6061 | 27 |
+| bank 6 | `&97C8-&ACA9` | the frame layer's code (bank 6 passes) | 5346 | 0 |
+| bank 6 | `&ACAA-&B127` | the faces' and the lighting's tables | 1150 | 0 |
+| bank 6 | `&B128-&B138` | (free) | 0 | 17 |
 | bank 6 | `&B139-&B19E` | the far block (`elite-far.asm`): the far calls `farC` and `farH`, the same bytes in each program's home and cold banks, and in bank 6, for the cold 6 pass | 102 | 0 |
 | bank 6 | `&B19F-&B1FF` | the common block (`elite-common.asm`): the code that pages the banks (`C_POLY`, `C_T5`, `C_T7`, `GCALL`, `C_HOME`), the same bytes in every bank | 96 | 1 |
-| bank 6 | `&B200-&B783` | the state, page aligned: the text map, then the ship records, the zero page `F_FRAME` keeps, the faces' levels, the docking slot, `F_PFHOLD`'s | 1412 | 0 |
-| bank 6 | `&B784-&BC70` | `F_INIT`, the lens flare's call, the screens drawn directly, the hangar (bank 6 passes) | 950 | 311 |
+| bank 6 | `&B200-&B763` | the state, page aligned: the text map, then the ship records, the zero page `F_FRAME` keeps, the faces' levels, the docking slot, `F_PFHOLD`'s | 1380 | 0 |
+| bank 6 | `&B764-&BC70` | `F_INIT`, the lens flare's call, the screens drawn directly, the hangar (bank 6 passes) | 1118 | 175 |
 | bank 6 | `&BC71-&BFBF` | `FCSLOT`: the face lists of the set loaded | 847 | 0 |
 | bank 6 | `&BFC0-&BFFF` | `FJT%`, the entries: a table of jumps; then calls out of the bank | 64 | 0 |
 
-Free, by place: main RAM 217, main RAM (flight) 57, main RAM (docked) 1171, bank 4 (flight) 30, bank 4 (docked) 2488, bank 7 (flight) 482, bank 7 (docked) 4787, bank 5 863, bank 6 514.
+Free, by place: main RAM 217, main RAM (flight) 7, main RAM (docked) 1171, bank 4 (flight) 35, bank 4 (docked) 2488, bank 7 (flight) 401, bank 7 (docked) 4787, bank 5 846, bank 6 220.

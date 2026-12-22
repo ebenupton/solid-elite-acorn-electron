@@ -120,3 +120,21 @@ these follow it there:
 Two of the Master port's speed-ups do not apply: keeping FMLTU's argument
 in an operand and starting ex's token search nearer (the disc version's
 FMLTU has no log tables, and its text is in the cold bank).
+
+## The BBC Master port's latest speed-ups, on the Electron
+
+The BBC Master port later took about 55 ideas from the CPC port's speed
+campaign (its branch `cpc-backport`: 120,599 to 110,240 cycles per flight
+iteration). The Electron port's branch `cpc-backport` brings over the ones
+that apply, by hand, one per commit, each measured with the gate's
+comparison on its own commit; [BACKPORT_LOG.md](BACKPORT_LOG.md) is the log
+(each change's figure and bytes, the grinds for their room, and what does
+not apply or did not pay, and why). In the gate's run the Electron went
+from 219,541 to 215,943 cycles per flight iteration (9.11 to 9.26 flight
+iterations a second), with the game state identical at every iteration
+and, compared build against build, both screens too. The largest savings:
+F3 (`F_FRAME` keeps and restores only `INF` of the zero page it uses,
+950 cycles with its unrolling), C2 (`PC_ROWS` in one pass, 489), G2
+(`MVS4`'s multiplies with the roll and pitch patched in, 424), S2 (the
+stardust's pitch step skipped when it cannot move a particle, 363) and G1
+(the dashboard drawn only when what it shows has changed, 321).

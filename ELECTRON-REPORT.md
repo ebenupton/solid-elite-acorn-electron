@@ -426,9 +426,17 @@ three hyperspace jumps, most of it on the long approaches to big planets):
 | rasteriser (be3865f) | 8.59 | 232,880 | 0.75 | 1.20 |
 | circle engine (7f569ed) | 8.71 | 229,664 | 0.76 | 1.22 |
 | now | 9.05 | 220,884 | 0.79 | 1.27 |
+| the BBC Master port's latest speed-ups (`cpc-backport`) | 9.26 | 215,943 | 0.81 | 1.30 |
 
 The Model B port's figure is its gate's (7.15, 279,710 cycles), on the
 Model B's run of the same pilot.
+
+The last row is the BBC Master port's latest speed-ups brought over
+(`cpc-backport`, from fb5dc2e at 219,541 cycles an iteration): of its
+about 55 changes, 16 apply here and were kept, with four grinds for their
+room; the rest are absent from the disc version, present in this port's
+own form, or did not pay. Each change's figure, the bytes and what was
+dropped and why are in [docs/BACKPORT_LOG.md](docs/BACKPORT_LOG.md).
 
 ## The grind on main RAM
 

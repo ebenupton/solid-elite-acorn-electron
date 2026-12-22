@@ -44,7 +44,7 @@ make
 
 ## Speed
 
-In the gate's flight run (a deterministic pilot's three launches, two dockings and three hyperspace jumps over 10,000 iterations, most of it on the long approaches to big planets), the port runs at **9.11 main-loop iterations per emulated second** (219,614 cycles an iteration), against the original's 11.47 (0.79 of its speed; the original drawing wireframes, with the port's planet half spin and sun parking) and the Model B port's 9.15 (0.996 times its speed). Before the work on main RAM described below it ran at 6.39.
+In the gate's flight run (a deterministic pilot's three launches, two dockings and three hyperspace jumps over 10,000 iterations, most of it on the long approaches to big planets), the port runs at **9.26 main-loop iterations per emulated second** (215,943 cycles an iteration), against the original's 11.47 (0.81 of its speed; the original drawing wireframes, with the port's planet half spin and sun parking) and the Model B port's 9.15 (1.01 times its speed). Before the work on main RAM described below it ran at 6.39; before the BBC Master port's latest speed-ups were brought over ([docs/BACKPORT_LOG.md](docs/BACKPORT_LOG.md)) at 9.11 (219,541).
 
 `6-harness/bbench.mjs` times nine frozen scenes, in cycles per iteration at the 2 MHz clock (fewer is faster):
 
