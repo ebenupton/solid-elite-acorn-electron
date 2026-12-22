@@ -3385,6 +3385,13 @@ ENDIF
  JSR PU1                \ Call PU1 to update the geometric axes in INWK to
                         \ match the view (front, rear, left, right)
 
+ LDA INWK+8             \ Port: HITCH's first two tests in line (the BBC
+ CLC                    \ Master port's G10): if z_sign is non-zero the ship
+ BNE MA8                \ is behind us, and the planet and the sun (TYPE's
+ LDA TYPE               \ bit 7) can't be hit, so HITCH would return with the
+ BMI MA8                \ C flag clear (and A, which LL9 sets); HITCH is in
+                        \ main RAM, and most passes end here
+
  JSR HITCH              \ Call HITCH to see if this ship is in the crosshairs,
  BCC MA8                \ in which case the C flag will be set (so if there is
                         \ no missile or laser lock, we jump to MA8 to skip the
