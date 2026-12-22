@@ -36292,13 +36292,41 @@ LIGHT_SUN = TRUE
  LDA DELTA              \ Set R to our speed in DELTA
  STA R
 
- LDA #%10000000         \ Set A to zeroes but with bit 7 set, so that (A R) is
-                        \ a 16-bit number containing -R, or -speed
+                        \ Port: MVT1 with (A R) = (%10000000 DELTA) and X = 6
+                        \ in line (the BBC Master port's G8), doing:
+                        \
+                        \   (z_sign z_hi z_lo) = (z_sign z_hi z_lo) - speed
+                        \
+                        \ on z_lo alone unless it carries or borrows, when the
+                        \ rest is MVT1's (at mvt1c or mv10c). MVT1's S = 0,
+                        \ T = %10000000 and X = 6 are set as it sets them
 
- LDX #6                 \ Set X to the z-axis so the call to MVT1 does this:
- JSR MVT1               \
-                        \ (z_sign z_hi z_lo) = (z_sign z_hi z_lo) + (A R)
-                        \                    = (z_sign z_hi z_lo) - speed
+ LDA #0
+ STA S
+ LDA #%10000000
+ STA T
+ LDX #6
+
+ BIT INWK+8             \ If z is positive, subtract the speed from z_lo
+ BMI mv45a
+ LDA INWK+6
+ SEC
+ SBC R
+ STA INWK+6
+ BCS mv45c              \ (no borrow: done)
+ JSR mv10c              \ else on in MVT1's MV10 with the borrow
+ JMP mv45c
+
+.mv45a
+
+ LDA INWK+6             \ z is negative, so add the speed to z_lo
+ CLC
+ ADC R
+ STA INWK+6
+ BCC mv45c              \ (no carry: done)
+ JSR mvt1c              \ else on in MVT1 with the carry
+
+.mv45c
 
  LDA TYPE               \ If the ship type is not the sun (129) then skip the
  CMP #129               \ next instruction, otherwise return from the subroutine
@@ -36553,6 +36581,8 @@ LIGHT_SUN = TRUE
  ADC INWK,X             \
  STA INWK,X             \   x_lo = x_lo + R
 
+.mvt1c                  \ Port: (MV45 joins here with the carry from z_lo)
+
  LDA S                  \ Then we add the high bytes:
  ADC INWK+1,X           \
  STA INWK+1,X           \   x_hi = x_hi + S
@@ -36579,6 +36609,8 @@ LIGHT_SUN = TRUE
  SEC                    \
  SBC R                  \   x_lo = x_lo - R
  STA INWK,X
+
+.mv10c                  \ Port: (MV45 joins here with the borrow from z_lo)
 
  LDA INWK+1,X           \ Then we subtract the high bytes:
  SBC S                  \
