@@ -4339,7 +4339,6 @@ ENDIF
 \       Type: Variable
 \   Category: Universe
 \    Summary: Table of pointers to the local universe's ship data blocks
-\       Area: hot, main
 \  Deep dive: The local bubble of universe
 \             Ship data blocks
 \
@@ -6057,7 +6056,7 @@ ENDIF
 \       Type: Subroutine
 \   Category: Drawing circles
 \    Summary: Draw a circle segment and add it to the ball line heap
-\       Area: hot, main
+\       Area: cold 6
 \  Deep dive: The ball line heap
 \             Drawing circles
 \
@@ -7271,6 +7270,7 @@ ENDIF
 \       Type: Subroutine
 \   Category: Stardust
 \    Summary: Process the stardust for the rear view
+\       Area: hot, main
 \  Deep dive: Stardust in the front view
 \
 \ ------------------------------------------------------------------------------
@@ -7775,7 +7775,7 @@ ENDIF
 \       Type: Subroutine
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate A = x_hi^2 + y_hi^2 + z_hi^2 in the K% block
-\       Area: hot, main
+\       Area: cold
 \
 \ ------------------------------------------------------------------------------
 \
@@ -29263,7 +29263,7 @@ ENDIF
 \       Type: Subroutine
 \   Category: Keyboard
 \    Summary: Toggle a configuration setting and emit a beep
-\       Area: hot, main
+\       Area: cold
 \
 \ ------------------------------------------------------------------------------
 \

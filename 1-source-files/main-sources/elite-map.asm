@@ -49,7 +49,7 @@
                         \ bank 4 (PROGI%)
 
  C6% = &8000            \ The flight code's cold 6 pass, at the start of bank 6
-  C6SZ = &1700           \ (BANK6), before the frame layer, and its room (the
+  C6SZ = &1710           \ (BANK6), before the frame layer, and its room (the
                         \ flight code's layout assembles it there and saves it
                         \ as C6.bin, which bank 6's assembly takes in:
                         \ streams.py); its far calls go through farC6 (the
