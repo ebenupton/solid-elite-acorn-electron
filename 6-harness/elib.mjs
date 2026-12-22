@@ -119,6 +119,7 @@ export async function runElite(opts) {
     const wr = (a, bytes) => e.wr(a, bytes);
     const fsy = b.progs.flight.sy;
     const P = b.progs;
+    const allSy = { ...b.loader, ...P.docked.sy, ...fsy };
 
     const { hookOf } = progHooks(b, cpu);
     // (the bank numbers, from the loader's table: elkBanks)
@@ -134,6 +135,9 @@ export async function runElite(opts) {
     H.flight.Mpc = hookOf(P.flight, "M%");
     Object.assign(H.docked, { TT170: hookOf(P.docked, "TT170"), QU5: hookOf(P.docked, "QU5"), BAY: hookOf(P.docked, "BAY"),
         MT26: hookOf(P.docked, "MT26"), S0: hookOf(P.docked, "S%"), S3: hookOf(P.docked, "S%", 3) });
+    // (opts.settleAtDials: the filing system's bytes zeroed at each DIALS too,
+    // as agentplay's lib.mjs does; a label in either program)
+    if (opts.settleAtDials) for (const p of [P.flight, P.docked]) { try { H[p.name].DIALS = hookOf(p, "DIALS"); } catch { } }
     // the interrupt's DEC LASCT: LASDEC (or the original's VNT3+14)
     const decL = [0xce, fsy.LASCT & 255, fsy.LASCT >> 8];
     const ld = (name, off) => b.loader[name] === undefined ? null : { prog: null, name, a: b.loader[name] + off, map: "m", sig: decL };
@@ -155,6 +159,13 @@ export async function runElite(opts) {
     const remove = h => { e.bpDel(h.id, h.a); hooks[h.id] = null; };
     for (const pn of ["flight", "docked"]) for (const [k, h] of Object.entries(H[pn])) add(k, h);
     add("DKS4", hookOf(P.flight, "DKSL"));     // (DOKEY's own read of the primary flight keys, as DKSX)
+    // opts.pilot.rdch(ctx): OSRDCH answered (agentplay's poll c: OSWORD 0's
+    // reads, from MT26), the call not run: A is the character (C set for
+    // ESCAPE), and RDCHV is pointed at an RTS in the MOS for this one call
+    // (clkh cannot set the PC), then put back at the return; null from the
+    // pilot ends the run (res.error "OSRDCH")
+    let rdchRts = -1, rdchPend = null;
+    if (opts.pilot.rdch) add("RDCH", { prog: null, name: "OSRDCH", a: 0xffe0, map: "m", sig: [] });
     const deadPend = [];
     let deadSeed = 0x2545F491;
     const deadRnd = () => { deadSeed ^= deadSeed << 13; deadSeed ^= deadSeed >>> 17; deadSeed ^= deadSeed << 5; return deadSeed >>> 0; };
@@ -240,6 +251,8 @@ export async function runElite(opts) {
 
     // the compared regions, in clkh (in order: "snap" returns them so)
     const offOfAddr = new Map();
+    if (process.env.ELKCOV) { e.send("covon 1"); e.send("tprog 1"); }
+    if (process.env.ELKCOVBOOT) e.send("covboot 1");   // (the boot to the game's entry: covbget)   // (the run starts in the docked program)
     { let o = 0; for (const [a, n] of regions) { e.send(`treg ${a} ${n}`); for (let i = 0; i < n; i++) offOfAddr.set(a + i, o + i); o += n; } }
     const total = regions.reduce((t, [, n]) => t + n, 0);
     if (b.loader.dfs2 !== undefined) e.send(`tdfs ${b.loader.dfs2} ${b.loader.dfs3}`);
@@ -278,7 +291,8 @@ export async function runElite(opts) {
                 if (!started) break;
                 const c = callerAt(1);
                 const site = labelOf(h.prog, c.site, c.romsel);
-                if (site === "DK4" || site === "FREEZE" || site === "DOKEY") break;
+                // (opts.pilot.freeze: the pause loop's reads asked too, as agentplay's)
+                if (site === "DK4" || site === "DOKEY" || (site === "FREEZE" && !opts.pilot.freeze)) break;
                 let waitFor = null;
                 if (site === "t" || site === "t2") { const w = callerAt(c.k + 2, c.romsel); waitFor = labelOf(h.prog, w.site, w.romsel); }
                 keysDown = ask({ kind: "rdkey", site, callSite: c.site, waitFor, prog: pn, psy: h.prog.sy });
@@ -306,6 +320,20 @@ export async function runElite(opts) {
                 e.x = down ? key | 0x80 : key;
                 break;
             }
+            case "RDCH": {
+                if (!started) break;
+                const ch = opts.pilot.rdch({ ...ctxBase, kind: "rdch", site: "OSRDCH" });
+                if (ch === null || ch === undefined) { res.error = "OSRDCH"; done = true; return true; }
+                if (rdchRts < 0) { const m = e.read(0xc000, 0x3c00); rdchRts = 0xc000 + m.indexOf(0x60); }
+                const ret = (stackWord(1) + 1) & 0xffff;
+                rdchPend = { v: [rb(0x210), rb(0x211)], h: add("RDCHRET", { prog: null, name: "rdchret", a: ret, map: "m", sig: [] }) };
+                wr(0x210, [rdchRts & 255, rdchRts >> 8]);
+                e.a = ch & 255; e.p.c = ch === 27;
+                break;
+            }
+            case "RDCHRET":
+                if (rdchPend && h === rdchPend.h) { wr(0x210, rdchPend.v); remove(h); rdchPend = null; }
+                break;
             case "PATCH": h.apply(cpu); break;
             case "USER": if (h.fn({ e, cpu, s, iter, pc })) { done = true; return true; } break;
             case "DEAD": {
@@ -348,6 +376,10 @@ export async function runElite(opts) {
             case "LASN": if (lasSaved >= 0) { wr(fsy.LASCT, [lasSaved]); lasSaved = -1; } break;
             case "MLOOP": {
                 if (!started) break;
+                // (opts.pokes: Map iteration -> [[symbol, offset, bytes]], written
+                // before the snapshot, as agentplay's chaos pokes)
+                const pk = opts.pokes && opts.pokes.get(iter);
+                if (pk) for (const [sym, off, bytes] of pk) wr(allSy[sym] + off, bytes);
                 const { snap, dirty } = snapshot(true);
                 res.snaps.push(snap);
                 res.fsDirty.push(dirty);
@@ -367,16 +399,20 @@ export async function runElite(opts) {
             case "TT100":
                 if (started && pn === "flight") { res.tt100Times.push([emuSecs(), iter]); tt100++; }
                 break;
-            case "QU5": armPatch = true; break;
+            case "QU5":
+                // (opts.patchAt "QU5": the commander patched here, before DFAULT, as agentplay's)
+                if (opts.patchAt === "QU5") { if (armPatch !== "done") { armPatch = "done"; if (opts.patch) opts.patch({ wr, rb, sy: fsy }); res.events.push([iter, "commander patched at QU5"]); } break; }
+                armPatch = true; break;
+            case "DIALS": if (started) settle(); break;
             case "BAY":
-                if (armPatch) {
+                if (armPatch === true) {
                     armPatch = false;
                     if (opts.patch) opts.patch({ wr, rb, sy: fsy });
                     res.events.push([iter, "commander patched at BAY"]);
                 }
                 break;
             case "MT26":
-                if (started) { res.events.push([iter, "MT26 (OSWORD line input) reached: not supported"]); res.error = "MT26"; done = true; return true; }
+                if (started && !opts.pilot.rdch) { res.events.push([iter, "MT26 (OSWORD line input) reached: not supported"]); res.error = "MT26"; done = true; return true; }
                 break;
             case "S0": case "S3":
                 if (!inGame) { inGame = true; e.send("tgame 1"); }
@@ -392,6 +428,7 @@ export async function runElite(opts) {
                         res.seeded = opts.seedBoot(regions, written, rb);
                         for (const [a, bytes] of res.seeded) wr(a, bytes);
                     }
+                    if (opts.rand) wr(fsy.RAND, opts.rand);      // (RAND seeded, as agentplay's)
                     e.send("twoff"); e.send("tclear");
                     setOv();
                     res.init = snapshot(false).snap;
@@ -413,6 +450,8 @@ export async function runElite(opts) {
                 if (fire(h, ev.pc)) break;
             }
         }
+        // (opts.tick({ iter, emuSecs, pc }): after each stop or slice; true ends the run)
+        if (!done && opts.tick && opts.tick({ iter, emuSecs: emuSecs(), pc: e.reg.pc, e })) done = true;
         if (opts.shots && iter >= shotAt + opts.shots) { shotAt = iter; await opts.onShot(s, iter); }
     }
     // the page &0D guard and page 1's figures, from clkh
@@ -423,6 +462,9 @@ export async function runElite(opts) {
         const [k, stackLow, dataHigh, sysHigh] = l.split(" ").map(Number);
         res.page1[Object.keys(progIdx).find(n => progIdx[n] === k) || k] = { stackLow, dataHigh, sysHigh };
     }
+    // (ELKCOV=1: clkh's coverage maps, by program, and the roles' banks: ereplay writes them out)
+    if (process.env.ELKCOVBOOT) { const t = e.ask("covbget"); res.covBoot = new Uint8Array(t.buffer, t.byteOffset, t.length); }
+    if (process.env.ELKCOV) { const t = e.ask("covget"); res.cov = { data: new Uint8Array(t.buffer, t.byteOffset, t.length), banks: Object.fromEntries(Object.keys(b.banks).map(r => [r, bankOf(r)])) }; }
     res.emuSecs = emuSecs();
     res.iters = iter; res.tt100 = tt100;
     res.stops = e.stops; res.roundTrips = e.roundTrips;

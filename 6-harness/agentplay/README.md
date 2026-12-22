@@ -164,6 +164,44 @@ findings, routine counts, features, the dashboard's checks, save-file checks, th
 state), `coverage-ref.json`, `coverage-cand.json`, screenshots (`*-ref.png`, `*-cand.png`),
 and with `--savediscs` both discs as the game left them.
 
+## The Electron candidate: ereplay.mjs
+
+`ereplay.mjs` replays a Model B agentplay log against an Electron build (`"machine":
+"electron"` in its build.json): the reference is lib.mjs's machine on jsbeeb, as agentplay
+runs it, and the candidate is `elib.mjs`'s on clkh. agentplay itself cannot run it (its
+machines are jsbeeb's).
+
+```sh
+node 6-harness/agentplay/ereplay.mjs --log DIR/inputs.jsonl [--cand 3-assembled-output/build.json]
+     [--until N] [--deadregs] [--keepgoing N] [--refpatch FILE|none] [--strict] [--out DIR] [--control P]
+```
+
+Both machines number their reads as lib.mjs does (`k`, `w` with the pause loop `FREEZE`'s,
+`d`, `c`) and answer each from the log by its number. The candidate's read N must be the
+same kind, from the same routine, as the reference's read N. The rest is session.mjs's:
+RAND from the header's seed at `TT170`, the header's commander patched at the first `QU5`,
+the log's chaos pokes at their iterations, the reference's patches with the candidate's
+`sunref.json`, the boot leftovers seeded, the filing system's bytes, and the `--loose`
+exclusions. On the candidate, `OSRDCH` is answered at `&FFE0` without running it: A holds
+the character and `RDCHV` points at an `RTS` in the MOS for that one call, because clkh
+cannot set the PC. The reference also checks that it reproduces the log, every logged read
+at the same number, kind, routine and iteration.
+
+The tool reports the first divergence with its fields, control-flow differences, BRKs (the
+reference's own, and each entry of the candidate's `BRBR` and `MEBRK`, which must match),
+hangs and crashes. It runs to the log's end record, or to iteration N with `--until N`.
+`--control P` is the negative control: the candidate alone gets no keys at read P, and the
+replay must fail there. It does not compare the dashboard or the save files, and it does not
+take logs that start from a saved disc (`mode load`). It does not apply workarounds. It runs
+at about 5 game minutes per wall minute.
+
+`ELKSCREEN=1` writes `OUT/screens.txt`, the candidate's two screen buffers (`&3000-&7FFF`)
+hashed at every `MLOOP` (elib's `opts.screen`, as `bcompare.mjs --screen`), so two Electron
+builds that should draw the same can be compared over a log: replay it into each and compare
+the two files. (`ELKCOV`, `ELKCOVBOOT` and `HANGHIST` come from the Electron verification's
+tree and need its clkh, with the `covon`, `covboot` and `hist` commands, which this
+repository's clkh does not have.)
+
 ## Repros
 
 `replay.mjs --run DIR` (or `--log inputs.jsonl --out DIR`) plays a log into both machines

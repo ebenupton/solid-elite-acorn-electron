@@ -50,6 +50,17 @@ export const COMMANDERS = {
     // Constrictor is there at the launch (THERE), and its kill, then the debriefing
     orarra: { what: "galaxy 2 at Orarra with mission 1 under way (TP = 1), all fitted, military laser: the Constrictor", patch: patcher({ ...ALL, ...galaxy(1), QQ0: [144], QQ1: [33], LASER: [0x97, 0x8f, 0, 0], CASH: cash(20000), TALLY: [3000 & 255, 3000 >> 8], TP: [1] }) },
     wanted: { what: "a fugitive (legal status 80), 2000 Cr, ECM and pod", patch: patcher({ FIST: [80], CASH: cash(2000), ECM: [0xff], ESCP: [0xff] }) },
+    // (verification: a mining laser at the front, for the asteroids' splinters)
+    miner: { what: "everything fitted, a mining laser at the front and a beam laser at the rear, 5000 Cr", patch: patcher({ ...ALL, LASER: [0x32, 0x8f, 0, 0], CASH: cash(5000) }) },
+    // (verification, 2026-11-26: the ranks above Poor on the status screen, and a kill that carries the
+    // tally's low byte, "Right on, Commander!", into Competent and into Elite)
+    average: { what: "tally 40 (Average), pulse laser, ECM, 1000 Cr", patch: patcher({ TALLY: [40, 0], CASH: cash(1000), ECM: [0xff] }) },
+    aboveavg: { what: "tally 100 (Above Average), beam laser, ECM and pod, 2000 Cr", patch: patcher({ TALLY: [100, 0], LASER: [0x8f, 0, 0, 0], CASH: cash(2000), ECM: [0xff], ESCP: [0xff] }) },
+    competent: { what: "tally 250 (Above Average, Competent at 256), all fitted, beam laser, 3000 Cr", patch: patcher({ ...ALL, TALLY: [250, 0], LASER: [0x8f, 0, 0, 0], CASH: cash(3000) }) },
+    elite: { what: "tally 6390 (Deadly, Elite at 6400), all fitted, military laser, 20000 Cr", patch: patcher({ ...ALL, TALLY: [6390 & 255, 6390 >> 8], LASER: [0x97, 0x97, 0, 0], CASH: cash(20000) }) },
+    // galaxy 3 at Ceerdi, briefed for the Thargoid plans (TP = 6): the next dock there picks them up (BRIEF3)
+    ceerdi: { what: "galaxy 3 at Ceerdi, mission 2 briefed (TP = 6), all fitted: the plans picked up at the next dock", patch: patcher({ ...ALL, ...galaxy(2), QQ0: [215], QQ1: [84], LASER: [0x97, 0x8f, 0, 0], CASH: cash(20000), TALLY: [1450 & 255, 1450 >> 8], TP: [6] }) },
+    eliteok: { what: "tally 9000 (Elite), all fitted, military laser, 20000 Cr", patch: patcher({ ...ALL, TALLY: [9000 & 255, 9000 >> 8], LASER: [0x97, 0x97, 0, 0], CASH: cash(20000) }) },
 };
 
 // elite-agent's modes, as agentd's environment (no keyboard or moon modes: the disc
