@@ -739,9 +739,17 @@ ENDIF                   \ (gfx-rcheck.asm)
                         \ second disc, through the painter in bank 7)
 .ff_lin                 \ (F_HANGAR points this call at f_hback for its frame)
  JSR f_lines            \ enemy lasers
- JSR f_ships            \ filled ships, far to near
- JSR f_dots             \ particles, distant ships
- JSR f_lasers           \ our laser beams
+                        \ (Port: each of the next three is called only when
+                        \ it has something to draw: the BBC Master port's F5)
+ LDA F_NSHIP            \ filled ships, far to near
+ BEQ P%+5
+ JSR f_ships
+ LDA F_NDOT             \ particles, distant ships
+ BEQ P%+5
+ JSR f_dots
+ LDA GLASV              \ our laser beams
+ BEQ P%+5
+ JSR f_lasers
  JSR f_flt              \ the lens flare (gfx-flare.asm), then the text on top
  JSR f_sight2           \ and the sights
 .ff_stars               \ (the count is 0 inside the station: F_SHIP)
