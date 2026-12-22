@@ -5634,6 +5634,7 @@ ENDIF
 \       Type: Subroutine
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate (YY+1 SYL+Y) = (A P) + (S R) and draw stardust particle
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
@@ -5737,6 +5738,7 @@ ENDIF
 \       Type: Subroutine
 \   Category: Drawing pixels
 \    Summary: Draw a stardust particle relative to the screen centre
+\       Area: hot, main
 \
 \ ------------------------------------------------------------------------------
 \
@@ -35006,7 +35008,7 @@ LIGHT_SUN = TRUE
 \       Type: Subroutine
 \   Category: Drawing lines
 \    Summary: Move a point along a line until it is on-screen
-\       Area: hot, main
+\       Area: cold 6
 \  Deep dive: Line-clipping
 \
 \ ------------------------------------------------------------------------------
