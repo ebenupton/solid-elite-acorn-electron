@@ -5412,7 +5412,7 @@ ENDIF
 \       Type: Subroutine
 \   Category: Drawing lines
 \    Summary: Remove a line from the sun line heap and draw it on-screen
-\       Area: hot, main
+\       Area: cold 6
 \
 \ ------------------------------------------------------------------------------
 \
@@ -35527,7 +35527,7 @@ LIGHT_SUN = TRUE
 \       Type: Subroutine
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate (Y X) = (S x1_lo) * XX12+2 or (S x1_lo) / XX12+2
-\       Area: hot, main
+\       Area: cold 6
 \
 \ ------------------------------------------------------------------------------
 \
@@ -35644,7 +35644,7 @@ LIGHT_SUN = TRUE
 \       Type: Subroutine
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate (Y X) = (S R) / XX12+2 or (S R) * XX12+2
-\       Area: hot, main
+\       Area: cold 6
 \
 \ ------------------------------------------------------------------------------
 \
@@ -35799,7 +35799,7 @@ LIGHT_SUN = TRUE
 \       Type: Subroutine
 \   Category: Maths (Arithmetic)
 \    Summary: Calculate Q = XX12+2, A = S EOR XX12+3 and (S R) = |S R|
-\       Area: hot, main
+\       Area: cold 6
 \
 \ ------------------------------------------------------------------------------
 \
