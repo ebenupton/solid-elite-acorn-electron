@@ -700,12 +700,13 @@ ENDIF                   \ (gfx-rcheck.asm)
  \ and the disc painter's scratch) in f_zsv, not on the stack: the frame's
  \ ship projection puts the vertices in XX3, page 1 from &0100, under the
  \ stack
- LDX #&21
-.ffz1
- LDA &06,X
- STA f_zsv,X
- DEX
- BPL ffz1
+ JMP f_zkeep            \ (Port: unrolled, a read of zero page and a store
+.ff_zk                  \ a byte: the loop's indexed pair, its count and its
+ FOR z, &20, &27        \ branch took twice the time, on every frame; &06 to
+  LDA z                 \ &1F by f_zkeep, gfx-frame_cold.asm, in the room
+  STA f_zsv - &06 + z   \ after the state, which comes back here)
+ NEXT
+ LDX #&FF               \ (as the loop left X)
 
  BIT GMODE              \ the first space-mode frame since the screen was
  BPL ff0                \ cleared, or a disc command has used buffer 0 (the
@@ -768,12 +769,9 @@ ENDIF                   \ (gfx-rcheck.asm)
  BPL P%+5               \ code (f_gkeep)
  JSR f_gback
 
- LDX #&21               \ restore the zero page (kept at ff1)
-.ffz2
- LDA f_zsv,X
- STA &06,X
- DEX
- BPL ffz2
+ JMP f_zback            \ restore the zero page (kept at ff1; unrolled too:
+.ff_zb                  \ f_zback, gfx-frame_cold.asm, in the room after the
+                        \ state, which comes back here)
 
  LDA F_BACK             \ show it at the next vertical sync (the interrupt
  STA GPEND              \ reads GPEND once GFLIP is set)
