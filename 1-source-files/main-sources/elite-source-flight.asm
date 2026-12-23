@@ -3445,7 +3445,8 @@ ENDIF
 
  LDA TYPE               \ Did we just hit the space station? If so, jump to
  CMP #SST               \ MA14+2 to make the station hostile, skipping the
- BEQ MA14+2             \ following as we can't destroy a space station
+ BEQ ma14k              \ following as we can't destroy a space station (Port:
+                        \ ma14k, past both of MA14's stores of the energy)
 
  CMP #CON               \ If the ship we hit is not a Constrictor, jump to BURN
  BNE BURN               \ to skip the following
@@ -3510,6 +3511,11 @@ ENDIF
  STA (INF),Y            \ K% gets updated), which MA15 did for every ship: part
                         \ 6 has copied INWK back, and only this path changes
                         \ byte #35 after it (the BBC Master port's G14)
+
+.ma14k                  \ Port: the original's MA14+2, where a hit on the
+                        \ station joins with the energy unchanged (MA14+2 is
+                        \ now the store into INF, which would write A, the
+                        \ station's type, as its energy)
 
  LDA TYPE               \ Call ANGRY to make the target ship or station hostile,
  JSR ANGRY              \ and if this is a ship, wake up its AI and give it a

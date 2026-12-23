@@ -12149,7 +12149,7 @@ S% workspace (flight) from &8000 to &8015 inclusive
      8463   20 36 1C   JSR &1C36
      8466   A5 8C      LDA &8C
      8468   C9 02      CMP #&02
-     846A   F0 3F      BEQ &84AB
+     846A   F0 43      BEQ &84AF
      846C   C9 1F      CMP #&1F
      846E   D0 0A      BNE &847A
      8470   A5 44      LDA &44
@@ -12185,6 +12185,7 @@ S% workspace (flight) from &8000 to &8015 inclusive
      84A9   85 69      STA &69
      84AB   A0 23      LDY #&23
      84AD   91 20      STA (&20),Y
+.ma14k
      84AF   A5 8C      LDA &8C
      84B1   20 24 1B   JSR &1B24
 .MA8

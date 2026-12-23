@@ -221,3 +221,10 @@ game writes over `WP` (the title screen, its workspaces), where `CATD` left DFS'
 the next launch (whose `TT110` calls `CATD` again) writes that catalogue back, so the
 reference's disc loses its files and its next `R.D.CODE` fails with "Bad command"; the
 port's disc keeps its files (about 25 game minutes to replay).
+`ma14-station-energy.jsonl` is the Electron port's, made by hand for `ereplay.mjs`: the miner
+commander launches, looks back and fires the rear beam laser at the station. With the BBC
+Master port's G14 as first brought over (e911bcb), `BEQ MA14+2` (the station hit) landed on
+G14's store into the ship's slot, which wrote `SST` (2) as the station's energy: the
+candidate diverges at iteration 20 in `K%` slot 1's energy (the original 240). It replays
+with `ereplay.mjs --log 6-harness/agentplay/repro/ma14-station-energy.jsonl --deadregs`
+(clean from the fix on; fb5dc2e and G13 are clean too).
