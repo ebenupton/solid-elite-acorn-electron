@@ -77,7 +77,10 @@ the sun's parking, the plain-disc build):
 | G2: MVS4: MAD with alpha and beta patched in (mv4ma, mv4mb) | 215943.3 | 424.3 | +137 bank 4 (the hot pass), +48 main RAM (hotm) |
 
 G14's +4.0 is the layout's: it removes a load and a store (`LDA INWK+35`, `STA (INF),Y`) from each ship's pass, and
-is kept, as a sound change within the layout's noise. M1 and M2 are one commit: M1 alone does not build
+is kept, as a sound change within the layout's noise. Its first form had a fault, which the BBC Master port's soak found in
+the Master's G14 (d47cbcf there) and which this port shared: the station's `BEQ MA14+2` landed on G14's new store
+into the ship's slot and wrote `SST` (2) as the station's energy. Fixed in 7c2f77d (`ma14k`, the original's
+`MA14+2`); see the soak below. M1 and M2 are one commit: M1 alone does not build
 (`LASLI`'s `LASLI-1` reaches back into `ARCTAN`'s block).
 
 ## Each of the Master's changes
@@ -166,4 +169,44 @@ Free bytes before and after (the build's report):
 | S11 | +51 bytes of bank 4 for about 70 cycles; main RAM, where bank 4's cheapest code would have to go, is full after G2's grind. |
 | S8, C1 | See above (no room; records not kept outside deep space). |
 | MVS5 | Not one of the plan's: the largest single routine left in the gate's run (about 2,900 cycles an iteration); the Master's older "inline both of MVS5's ADDs" needs about 150 bytes of bank 4. |
+
+## The soak (23 Dec)
+
+elite-agent's player against the released disc, with this port replaying every read
+(`6-harness/agentplay/ereplay.mjs`, from the Electron verification: the reference on jsbeeb,
+the port on clkh, the game state compared at every `MLOOP`, `--deadregs`). The logs are the
+Model B verification's 54 sessions (curious, fair and efficient play; 17 commanders, from
+Jameson to Elite and the missions; the chaos overlay's docking, trading, hyperspace, galactic
+jumps, mis-jumps, combat, E.C.M., bombs, escape pods, deaths, the sun, scooping, the charts,
+the docked screens and the disc menu's saves) and six new ones played for this soak
+(efficient, curious with deaths and escape pods, nomission, fair, nosave). Logs that start
+from a saved disc (`mode load`) cannot be replayed into the Electron, so no career was
+continued from a save.
+
+- **Setup.** fb5dc2e, unchanged, replays two logs clean (a short Model B log and a new
+  4-minute session); the negative control (`--control`: the port alone gets no keys at one
+  read) diverges.
+- **Coverage.** 59 sessions, 871,074 iterations compared (about 1,400 game minutes): 39 on
+  351b0d6 (606,547), and 20 on 7c2f77d (264,527) after the fix below. The two builds differ
+  only in the station's branch. The machine was shared, so most of the soak ran one job at a
+  time.
+- **Screens.** With `ELKSCREEN=1`, both screen buffers are hashed at every `MLOOP` and the
+  hashes compared between fb5dc2e and the tip: identical over two sessions (2,780 and 17,299
+  iterations: the views, charts, docked screens, missiles, E.C.M., bombs and pods).
+- **Found and fixed (the back-port's).** G14's `MA14+2` (above). The soak's sessions never hit
+  the station (any session that did would have diverged). The fault was brought over from the
+  Master's fix, and `6-harness/agentplay/repro/ma14-station-energy.jsonl`, made by hand,
+  reproduces it: launch, look back, fire the rear beam laser at the station. It diverges at
+  iteration 20 in `K%` slot 1's energy (the original 240, the port 2) on G14's commit and on
+  351b0d6. G13, fb5dc2e and 7c2f77d replay clean.
+- **Not the back-port's.** Five logs diverge at the same iteration on fb5dc2e as on the tip
+  (and as in the Electron verification): `t-freeze`, `t-elite`, `t-eliteok`, `t2-soak-deadly`
+  and `t2-soak-equipped`. In each, the chaos overlay's pause presses `B`, which turns on the
+  Bitstik. The main loop then reads the speed from ADC channel 3 (`OSBYTE 128`): the Model B
+  has an ADC, the Electron does not, so the speed differs (`DELTA` 32 against 40). This is
+  the platform, not the port. One new session (nomission, the deadly commander) reported a
+  hang after an escape pod launch on fb5dc2e and on the tip alike: more than the 30 emulated
+  seconds that ereplay allows without a read. With `HANG_SECS=300`, both builds replay it
+  clean through and past that point (and the whole session on the tip), so the rest of the
+  soak used 300.
 
