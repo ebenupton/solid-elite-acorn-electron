@@ -14,7 +14,7 @@ What it has:
 * **Two whole MODE 5 screens, double buffered.** The Electron has no 6845 and no VIA, so there is no split screen: each of two 10K buffers is a complete MODE 5 screen, 160 x 256 pixels in four colours, with the space view (128 x 192 pixels) and the dashboard, and the display is flipped between them by the ULA's screen start address at the end of a field, at up to 25 frames a second.
 * **CMYK and ordered dither.** The four colours are black, cyan, magenta and yellow; faces, discs and the lens flare are shaded with 2 x 4 ordered-dither kernels over the four inks, made by a checked-in generator (`2-build-files/lightramps.py`). Text is a 4 x 8 font, 32 columns across the view.
 * **Its own sound engine.** The Electron's ULA has one square-wave channel. Instead of the MOS's sound queue, a small engine in sideways RAM, ticked by the interrupt, plays each of the game's sounds as a sweep (a laser's falling "pew", a hit's gritty zap, the E.C.M.'s siren), sounds that the BBC makes together taking turns on the channel tick by tick.
-* **Main RAM kept for the screens.** The Electron's main RAM runs at 1 MHz and is shared with the video ULA, while sideways RAM runs at 2 MHz, so the port keeps code, tables and state in the four sideways RAM banks and leaves main RAM to the screens, the zero page and stack, and the coldest code (see "Speed").
+* **Main RAM kept for the screens.** The Electron's main RAM runs at 1 MHz and is shared with the video ULA, while sideways RAM runs at 2 MHz, so the port keeps code, tables and state in the four sideways RAM banks and leaves main RAM to the screens, the zero page and stack, and the coldest code. The code that pages the banks is in every bank at the same address, so a call between banks fetches nothing from main RAM, and the inner loops of the ship projection, the stardust, the planet's rows, the disc painter and the rasteriser make no calls and keep their working values in sideways RAM: in the gate's flight run, main RAM costs about 5.6% of the cycles. [ELECTRON-REPORT.md](ELECTRON-REPORT.md) has the measurements and what main-RAM traffic remains.
 
 <p align="center">
 <img src="images/electron/docking.png" width="32%" alt="The station ahead with the planet behind it">
@@ -44,25 +44,22 @@ make
 
 ## Speed
 
-In the gate's flight run (a deterministic pilot's three launches, two dockings and three hyperspace jumps over 10,000 iterations, most of it on the long approaches to big planets), the port runs at **9.26 main-loop iterations per emulated second** (215,943 cycles an iteration), against the original's 11.47 (174,293 cycles: 0.81 of its speed; the original drawing wireframes on a BBC Micro, with the port's planet half spin and sun parking) and the Model B port's 9.30 (0.996 times its speed).
+Cycles per main-loop iteration at the 2 MHz clock for the original (Acornsoft's BBC Micro disc Elite on a BBC Micro, drawing wireframes) and the port. The first row is the gate's flight run (a deterministic pilot's three launches, two dockings and three hyperspace jumps over 10,000 iterations, most of it on the long approaches to big planets, with the original given the port's planet half spin and sun parking); the rest are nine frozen scenes timed by `6-harness/bbench.mjs`. "Speed" is the original's cycles over the port's.
 
-`6-harness/bbench.mjs` times nine frozen scenes, in cycles per iteration at the 2 MHz clock (fewer is faster):
+| Scene | The original | The port | Speed |
+|---|---:|---:|---:|
+| Gate flight run | 174,293 | 215,943 | 0.81 |
+| Flight | 278,661 | 173,775 | 1.60 |
+| Combat | 132,101 | 100,284 | 1.32 |
+| Beach ball | 286,830 | 190,044 | 1.51 |
+| Sun | 235,743 | 194,677 | 1.21 |
+| Docking | 328,282 | 324,101 | 1.01 |
+| Station's zone | 386,321 | 312,324 | 1.24 |
+| Rear view | 290,628 | 201,885 | 1.44 |
+| Approach | 109,920 | 193,583 | 0.57 |
+| Departure | 239,111 | 280,868 | 0.85 |
 
-| Scene | The original (BBC Micro, wireframe) | Model B port | Electron | Electron against the original |
-|---|---:|---:|---:|---:|
-| Flight | 278,661 | 163,606 | 173,775 | 1.60 |
-| Combat | 132,101 | 97,721 | 100,284 | 1.32 |
-| Beach ball | 286,830 | 187,121 | 190,044 | 1.51 |
-| Sun | 235,743 | 203,095 | 194,677 | 1.21 |
-| Docking | 328,282 | 369,555 | 324,101 | 1.01 |
-| Station's zone | 386,321 | 314,857 | 312,324 | 1.24 |
-| Rear view | 290,628 | 186,819 | 201,885 | 1.44 |
-| Approach | 109,920 | 190,558 | 193,583 | 0.57 |
-| Departure | 239,111 | 278,626 | 280,868 | 0.85 |
-
-("Against" is speed: the original's cycles over the Electron's.) The approach to a crater planet and the departure from a beach ball, where the original draws the planet as an outline and the port fills it and its surface, are the scenes slower than the original, and scenes like them make up much of the gate's run.
-
-**Main RAM is slow.** The Electron runs the same 2 MHz 6502 as the BBC Micro, from sideways RAM, but every access to main RAM costs a 1 MHz cycle, and more while the ULA fetches the screen. A straight port of the Model B layout spent about a quarter of its cycles waiting on main RAM: the zero page, the stack, the trampolines between banks, the mailbox between the game and the renderer, the screen reads of the disc painter. The work since has driven that down: per flight iteration of the gate's run, main-RAM accesses fell from 35,585 to about 11,000, and the cycles they cost from 79,000 to about 24,000 (5.6% of the cycles now lost to them). The code that pages the banks is now in every bank at the same address (the common block), so a call between banks fetches nothing from main RAM; the interrupt handler runs in a bank; the disc layer's rows are made and painted in one bank; the ship projection (LL9), the stardust, the planet's rows, the disc painter and the rasteriser's runs were rewritten to make no calls in their inner loops and to keep their working values in sideways RAM. [ELECTRON-REPORT.md](ELECTRON-REPORT.md) has the measurements, commit by commit, and what main-RAM traffic remains.
+The approach to a crater planet and the departure from a beach ball, where the original draws the planet as an outline and the port fills it and its surface, are slower than the original, and scenes like them make up much of the gate's run.
 
 ## Testing
 
