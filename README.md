@@ -44,21 +44,23 @@ make
 
 ## Speed
 
-In the gate's flight run (a deterministic pilot's three launches, two dockings and three hyperspace jumps over 10,000 iterations, most of it on the long approaches to big planets), the port runs at **9.26 main-loop iterations per emulated second** (215,943 cycles an iteration), against the original's 11.47 (0.81 of its speed; the original drawing wireframes, with the port's planet half spin and sun parking) and the Model B port's 9.15 (1.01 times its speed). Before the work on main RAM described below it ran at 6.39; before the BBC Master port's latest speed-ups were brought over ([docs/BACKPORT_LOG.md](docs/BACKPORT_LOG.md)) at 9.11 (219,541).
+In the gate's flight run (a deterministic pilot's three launches, two dockings and three hyperspace jumps over 10,000 iterations, most of it on the long approaches to big planets), the port runs at **9.26 main-loop iterations per emulated second** (215,943 cycles an iteration), against the original's 11.47 (174,293 cycles: 0.81 of its speed; the original drawing wireframes on a BBC Micro, with the port's planet half spin and sun parking) and the Model B port's 9.30 (0.996 times its speed).
 
 `6-harness/bbench.mjs` times nine frozen scenes, in cycles per iteration at the 2 MHz clock (fewer is faster):
 
-| Scene | The original (BBC Micro, wireframe) | Model B port | Electron, before | Electron, now |
+| Scene | The original (BBC Micro, wireframe) | Model B port | Electron | Electron against the original |
 |---|---:|---:|---:|---:|
-| Flight | 278,661 | 164,934 | 271,630 | 177,548 |
-| Combat | 132,101 | 97,764 | 140,403 | 101,681 |
-| Beach ball | 286,830 | 189,199 | 315,588 | 193,526 |
-| Sun | 235,743 | 205,487 | 295,817 | 198,573 |
-| Docking | 328,282 | 372,281 | 527,016 | 327,563 |
-| Station's zone | 386,321 | 316,713 | 487,775 | 315,916 |
-| Rear view | 290,628 | 188,610 | 304,347 | 200,154 |
-| Approach | | 194,862 | 284,670 | 197,852 |
-| Departure | | 280,663 | 423,761 | 284,020 |
+| Flight | 278,661 | 163,606 | 173,775 | 1.60 |
+| Combat | 132,101 | 97,721 | 100,284 | 1.32 |
+| Beach ball | 286,830 | 187,121 | 190,044 | 1.51 |
+| Sun | 235,743 | 203,095 | 194,677 | 1.21 |
+| Docking | 328,282 | 369,555 | 324,101 | 1.01 |
+| Station's zone | 386,321 | 314,857 | 312,324 | 1.24 |
+| Rear view | 290,628 | 186,819 | 201,885 | 1.44 |
+| Approach | 109,920 | 190,558 | 193,583 | 0.57 |
+| Departure | 239,111 | 278,626 | 280,868 | 0.85 |
+
+("Against" is speed: the original's cycles over the Electron's.) The approach to a crater planet and the departure from a beach ball, where the original draws the planet as an outline and the port fills it and its surface, are the scenes slower than the original, and scenes like them make up much of the gate's run.
 
 **Main RAM is slow.** The Electron runs the same 2 MHz 6502 as the BBC Micro, from sideways RAM, but every access to main RAM costs a 1 MHz cycle, and more while the ULA fetches the screen. A straight port of the Model B layout spent about a quarter of its cycles waiting on main RAM: the zero page, the stack, the trampolines between banks, the mailbox between the game and the renderer, the screen reads of the disc painter. The work since has driven that down: per flight iteration of the gate's run, main-RAM accesses fell from 35,585 to about 11,000, and the cycles they cost from 79,000 to about 24,000 (5.6% of the cycles now lost to them). The code that pages the banks is now in every bank at the same address (the common block), so a call between banks fetches nothing from main RAM; the interrupt handler runs in a bank; the disc layer's rows are made and painted in one bank; the ship projection (LL9), the stardust, the planet's rows, the disc painter and the rasteriser's runs were rewritten to make no calls in their inner loops and to keep their working values in sideways RAM. [ELECTRON-REPORT.md](ELECTRON-REPORT.md) has the measurements, commit by commit, and what main-RAM traffic remains.
 
