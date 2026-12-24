@@ -719,7 +719,9 @@ def disc_scene(m, discs, ships_rec=(), lines=(), hold=False):
     ships and lines over them; no stars, text or sights"""
     S = m.S
     m['QQ11'] = 0
-    m['VIEW'] = 1                                # (no lens flare)
+    m['VIEW'] = 1
+    fb, ff, ft = m.mem.banks[FBANK], S['f_flt'] - 0x8000, S['f_text2']
+    fb[ff:ff + 3] = bytes([0x4C, ft & 255, ft >> 8])   # (no lens flare: f_flt goes straight to f_text2, as it flares in any view)
     m['PF_CLS'] = 0
     for kind, cx, cy, r, surf in discs:
         m['TYPE'] = 129 if kind == 'sun' else 128

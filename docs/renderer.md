@@ -543,9 +543,12 @@ fresh frames of records made at the new centre.
 
 The Master port's lens flare with its probes (`gfx-flare.asm`),
 in bank 5: bank 6's `f_flt` runs it after the beams, when the sun
-is recorded, the view is the front one and the sun's centre is on the
-screen. `R_FLARE` probes the back buffer as drawn so far at nine points of
-the sun's disc (its centre, and eight round it at about 0.62 R): a probe
+is recorded and its centre is on the screen, in any view (`F_SUX` and
+`F_SUY` are `SUN`'s projection for the view on show). A change of view
+leaves no flare behind: `TTX66` clears buffer 1, and buffer 0's flare is in
+its dirty rows, which its next frame repairs (`f_enter2`). `R_FLARE`
+probes the back buffer as drawn so far at nine points of the sun's disc
+(its centre, and eight round it at about 0.62 R): a probe
 outside the clip window, or, when the sun is smaller than the planet and so
 behind it, inside the planet's disc (`FLM_BEH`, `fl_inpl`), is out of sight;
 one inside is in sight if its pixel is still the sun's colour for its row.

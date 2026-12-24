@@ -107,7 +107,20 @@ const SCENES = {
     departure: { planet: { x: 0, y: 0, z: R(105), roll: 127, pitch: 127, nose: [0.708, 0.643, -0.292], roof: [-0.643, 0.416, -0.643], side: [-0.292, 0.643, 0.708] },
         slot1: { type: SST, x: 0, y: -1, z: -5000, roll: 255 }, park: { x: -65280, y: 0, z: -530000 }, ships: [], view: 0, delta: 18, alpha: 0, beta: 0 },
 };
+// Posed scenes for the lens flare in the other views (not timed by default:
+// --scene sunrear,sunleft,sunback): the sun in the rear view, in the left
+// view, and then (sunback) behind us in the front view, so that the frames
+// after the change show what the rear view's flare left behind (nothing)
+const FLARESCENES = {
+    sunrear: { planet: { x: 0, y: -R(40) * 0.3, z: R(40) }, slot1: { type: 129, x: -R(24) * 0.3, y: R(24) * 0.2, z: -R(24) },
+        ships: [], view: 1, delta: 1, alpha: 0, beta: 0 },
+    sunleft: { planet: { x: 0, y: -R(40) * 0.3, z: R(40) }, slot1: { type: 129, x: -R(24), y: -R(24) * 0.25, z: R(24) * 0.35 },
+        ships: [], view: 2, delta: 1, alpha: 0, beta: 0 },
+    sunback: { planet: { x: 0, y: -R(40) * 0.3, z: R(40) }, slot1: { type: 129, x: -R(24) * 0.3, y: R(24) * 0.2, z: -R(24) },
+        ships: [], view: 0, delta: 1, alpha: 0, beta: 0 },
+};
 const which = (a.scene || Object.keys(SCENES).join(",")).split(",");
+for (const w of which) if (!SCENES[w] && FLARESCENES[w]) SCENES[w] = FLARESCENES[w];
 
 const pilot = makePilot();
 let benching = false, cpu = null, ph = null;
@@ -177,6 +190,7 @@ opts.onIter = (i, s, res) => {
     const sc = SCENES[which[si]];
     k++;
     if (!posed) { used = pose(sc); posed = true; k = 0; return; }
+    if (a.shots && k <= 3 && s && s.shot) { mkdirSync(a.shots, { recursive: true }); writeFileSync(`${a.shots}/${which[si]}-k${k}.png`, s.shot()); }
     if (k === WARM) {
         if (elk) {
             if (!labelled) { elk.lab(elk.e, elk.bk, "flight"); elk.e.send("accon 12288"); labelled = true; }
@@ -189,6 +203,7 @@ opts.onIter = (i, s, res) => {
     if (snap) {
         times.push(res.iterTimes[res.iterTimes.length - 1]);
         // --shots DIR (an Electron build): the scene's screen, once, mid-window
+        // (and the first iterations after the scene is put in, as k0, k1 ...)
         if (a.shots && times.length === M / 2 && s && s.shot) { mkdirSync(a.shots, { recursive: true }); writeFileSync(`${a.shots}/${which[si]}.png`, s.shot()); }
         if (times.length > N) {
             const per = (times[times.length - 1] - times[0]) / (times.length - 1) * 2e6;

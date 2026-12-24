@@ -71,8 +71,8 @@
 | bank 6 | `&B139-&B19E` | the far block (`elite-far.asm`): the far calls `farC` and `farH`, the same bytes in each program's home and cold banks, and in bank 6, for the cold 6 pass | 102 | 0 |
 | bank 6 | `&B19F-&B1FF` | the common block (`elite-common.asm`): the code that pages the banks (`C_POLY`, `C_T5`, `C_T7`, `GCALL`, `C_HOME`), the same bytes in every bank | 96 | 1 |
 | bank 6 | `&B200-&B763` | the state, page aligned: the text map, then the ship records, the zero page `F_FRAME` keeps, the faces' levels, the docking slot, `F_PFHOLD`'s | 1380 | 0 |
-| bank 6 | `&B764-&BC70` | `F_INIT`, the lens flare's call, the screens drawn directly, the hangar (bank 6 passes) | 1118 | 175 |
+| bank 6 | `&B764-&BC70` | `F_INIT`, the lens flare's call, the screens drawn directly, the hangar (bank 6 passes) | 1115 | 178 |
 | bank 6 | `&BC71-&BFBF` | `FCSLOT`: the face lists of the set loaded | 847 | 0 |
 | bank 6 | `&BFC0-&BFFF` | `FJT%`, the entries: a table of jumps; then calls out of the bank | 64 | 0 |
 
-Free, by place: main RAM 217, main RAM (flight) 7, main RAM (docked) 1171, bank 4 (flight) 35, bank 4 (docked) 2488, bank 7 (flight) 401, bank 7 (docked) 4787, bank 5 846, bank 6 220.
+Free, by place: main RAM 217, main RAM (flight) 7, main RAM (docked) 1171, bank 4 (flight) 35, bank 4 (docked) 2488, bank 7 (flight) 401, bank 7 (docked) 4787, bank 5 846, bank 6 223.
